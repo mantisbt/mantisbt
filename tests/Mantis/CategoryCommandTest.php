@@ -221,6 +221,57 @@ class CategoryCommandTest extends MantisCoreBase {
 	}
 
 	/**
+	 * Test that category commands do not change the user's current project.
+	 *
+	 * The commands are executed once per project when listing projects,
+	 * and by the Manage Projects pages, so they must neither switch the
+	 * current project nor set the project cookie.
+	 *
+	 * @return void
+	 */
+	public function testCommandsDoNotChangeCurrentProject() {
+		global $g_cache_current_project;
+
+		self::login();
+		$t_saved_current_project = $g_cache_current_project;
+		$g_cache_current_project = ALL_PROJECTS;
+		$t_category_id = null;
+
+		try {
+			$t_command = new \CategoryGetCommand( [ 'query' => [ 'project_id' => 1 ] ] );
+			$t_command->execute();
+			$this->assertEquals( ALL_PROJECTS, $g_cache_current_project, 'CategoryGetCommand' );
+
+			$t_command = new \CategoryAddCommand( [
+				'query' => [ 'project_id' => 1 ],
+				'payload' => [ 'name' => 'command current project ' . rand( 1, 1000000 ) ],
+			] );
+			$t_result = $t_command->execute();
+			$t_category_id = $t_result['category']['id'];
+			$this->assertEquals( ALL_PROJECTS, $g_cache_current_project, 'CategoryAddCommand' );
+
+			$t_command = new \CategoryUpdateCommand( [
+				'query' => [ 'project_id' => 1, 'category_id' => $t_category_id ],
+				'payload' => [ 'name' => 'command current project updated ' . rand( 1, 1000000 ) ],
+			] );
+			$t_command->execute();
+			$this->assertEquals( ALL_PROJECTS, $g_cache_current_project, 'CategoryUpdateCommand' );
+
+			$t_command = new \CategoryDeleteCommand( [
+				'query' => [ 'project_id' => 1, 'category_id' => $t_category_id ],
+			] );
+			$t_command->execute();
+			$t_category_id = null;
+			$this->assertEquals( ALL_PROJECTS, $g_cache_current_project, 'CategoryDeleteCommand' );
+		} finally {
+			if( $t_category_id !== null && category_exists( $t_category_id ) ) {
+				category_remove( $t_category_id );
+			}
+			$g_cache_current_project = $t_saved_current_project;
+		}
+	}
+
+	/**
 	 * Assert that a command rejects an assigned user.
 	 *
 	 * @param \Command $p_command Category command to execute.

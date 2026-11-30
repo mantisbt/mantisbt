@@ -45,7 +45,6 @@ class CategoryGetCommand extends Command {
 		if( $this->project_id != ALL_PROJECTS && !project_exists( $this->project_id ) ) {
 			throw new ClientException( "Project '$this->project_id' not found", ERROR_PROJECT_NOT_FOUND, [ $this->project_id ] );
 		}
-		helper_set_current_project( $this->project_id );
 
 		if( !access_has_project_level( VIEWER, $this->project_id ) ) {
 			throw new ClientException( 'Access denied to get categories', ERROR_ACCESS_DENIED );
