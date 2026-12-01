@@ -33,6 +33,27 @@ class CategoryGetCommand extends Command {
 	private $category_id;
 
 	/**
+	 * Execute the command, restoring the project override afterwards.
+	 *
+	 * validate() sets $g_project_override to the command's project, so that
+	 * downstream APIs use that project's settings without changing the user's
+	 * current project. Restoring it in a finally block also covers validation
+	 * errors and nested command execution.
+	 *
+	 * @return array Command response
+	 */
+	public function execute() {
+		global $g_project_override;
+
+		$t_prev_project_override = $g_project_override;
+		try {
+			return parent::execute();
+		} finally {
+			$g_project_override = $t_prev_project_override;
+		}
+	}
+
+	/**
 	 * Validate project visibility and the optional category identifier.
 	 *
 	 * @return void
@@ -45,7 +66,9 @@ class CategoryGetCommand extends Command {
 		if( $this->project_id != ALL_PROJECTS && !project_exists( $this->project_id ) ) {
 			throw new ClientException( "Project '$this->project_id' not found", ERROR_PROJECT_NOT_FOUND, [ $this->project_id ] );
 		}
-		helper_set_current_project( $this->project_id );
+
+		global $g_project_override;
+		$g_project_override = $this->project_id;
 
 		if( !access_has_project_level( VIEWER, $this->project_id ) ) {
 			throw new ClientException( 'Access denied to get categories', ERROR_ACCESS_DENIED );

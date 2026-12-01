@@ -221,6 +221,144 @@ class CategoryCommandTest extends MantisCoreBase {
 	}
 
 	/**
+	 * Test that validation scopes the command to its project.
+	 *
+	 * The project override makes downstream APIs use the settings of the
+	 * command's project instead of the user's current project.
+	 *
+	 * @return void
+	 */
+	public function testValidateSetsProjectOverride() {
+		global $g_project_override;
+
+		self::login();
+		$t_saved_project_override = $g_project_override;
+		$g_project_override = null;
+
+		try {
+			$t_command = new \CategoryGetCommand( [ 'query' => [ 'project_id' => 1 ] ] );
+			$t_command->validate();
+			$this->assertEquals( 1, $g_project_override );
+		} finally {
+			$g_project_override = $t_saved_project_override;
+		}
+	}
+
+	/**
+	 * Test that category commands are scoped to the command execution.
+	 *
+	 * The commands are executed once per project when listing projects,
+	 * by nested commands, and by the Manage Projects pages. They must
+	 * restore the previous project override, and must not switch the
+	 * user's current project, which would also set the project cookie.
+	 *
+	 * @dataProvider providerPreviousProjectOverride
+	 * @param int|null $p_previous_override Project override before execution.
+	 *
+	 * @return void
+	 */
+	public function testCommandsRestoreProjectOverride( $p_previous_override ) {
+		global $g_project_override, $g_cache_current_project;
+
+		self::login();
+		$t_saved_project_override = $g_project_override;
+		$t_saved_current_project = $g_cache_current_project;
+		$g_project_override = $p_previous_override;
+		$g_cache_current_project = ALL_PROJECTS;
+		$t_category_id = null;
+
+		try {
+			$t_command = new \CategoryGetCommand( [ 'query' => [ 'project_id' => 1 ] ] );
+			$t_command->execute();
+			$this->assertProjectScopeRestored( $p_previous_override, 'CategoryGetCommand' );
+
+			$t_command = new \CategoryAddCommand( [
+				'query' => [ 'project_id' => 1 ],
+				'payload' => [ 'name' => 'command project scope ' . rand( 1, 1000000 ) ],
+			] );
+			$t_result = $t_command->execute();
+			$t_category_id = $t_result['category']['id'];
+			$this->assertProjectScopeRestored( $p_previous_override, 'CategoryAddCommand' );
+
+			$t_command = new \CategoryUpdateCommand( [
+				'query' => [ 'project_id' => 1, 'category_id' => $t_category_id ],
+				'payload' => [ 'name' => 'command project scope updated ' . rand( 1, 1000000 ) ],
+			] );
+			$t_command->execute();
+			$this->assertProjectScopeRestored( $p_previous_override, 'CategoryUpdateCommand' );
+
+			$t_command = new \CategoryDeleteCommand( [
+				'query' => [ 'project_id' => 1, 'category_id' => $t_category_id ],
+			] );
+			$t_command->execute();
+			$t_category_id = null;
+			$this->assertProjectScopeRestored( $p_previous_override, 'CategoryDeleteCommand' );
+		} finally {
+			if( $t_category_id !== null && category_exists( $t_category_id ) ) {
+				category_remove( $t_category_id );
+			}
+			$g_project_override = $t_saved_project_override;
+			$g_cache_current_project = $t_saved_current_project;
+		}
+	}
+
+	/**
+	 * Data provider for the project override before command execution.
+	 *
+	 * @return array
+	 */
+	public static function providerPreviousProjectOverride() {
+		return [
+			'no override' => [ null ],
+			'outer override' => [ ALL_PROJECTS ],
+		];
+	}
+
+	/**
+	 * Test that the project override is restored when validation fails.
+	 *
+	 * @return void
+	 */
+	public function testProjectOverrideRestoredOnValidationError() {
+		global $g_project_override;
+
+		self::login();
+		$t_saved_project_override = $g_project_override;
+		$g_project_override = null;
+
+		try {
+			$t_command = new \CategoryGetCommand( [
+				'query' => [ 'project_id' => 1, 'category_id' => 999999999 ],
+			] );
+			try {
+				$t_command->execute();
+				$this->fail( 'A missing category must be rejected.' );
+			} catch( ClientException $e ) {
+				$this->assertEquals( ERROR_CATEGORY_NOT_FOUND, $e->getCode() );
+			}
+			$this->assertNull( $g_project_override );
+		} finally {
+			$g_project_override = $t_saved_project_override;
+		}
+	}
+
+	/**
+	 * Assert that a command left the project override and current project
+	 * as they were before execution.
+	 *
+	 * @param int|null $p_previous_override Project override before execution.
+	 * @param string   $p_command           Command name for failure messages.
+	 *
+	 * @return void
+	 */
+	private function assertProjectScopeRestored( $p_previous_override, $p_command ) {
+		global $g_project_override, $g_cache_current_project;
+
+		$this->assertSame( $p_previous_override, $g_project_override, $p_command . ': project override' );
+		$this->assertEquals( ALL_PROJECTS, $g_cache_current_project, $p_command . ': current project' );
+	}
+
+	/**
 	 * Assert that a command rejects an assigned user.
 	 *
 	 * @param \Command $p_command Category command to execute.
