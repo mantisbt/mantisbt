@@ -68,8 +68,7 @@ class ProjectDeleteCommand extends Command {
 	 * @return array Command response
 	 */
 	protected function process() {
-		global $g_project_override;
-		$g_project_override = $this->id;
+		$this->setProjectOverride( $this->id );
 
 		event_signal( 'EVENT_MANAGE_PROJECT_DELETE', array( $this->id ) );
 

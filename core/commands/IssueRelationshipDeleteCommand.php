@@ -61,7 +61,7 @@ class IssueRelationshipDeleteCommand extends Command {
 		if( $t_issue->project_id != helper_get_current_project() ) {
 			# in case the current project is not the same project of the bug we are viewing...
 			# ... override the current project. This to avoid problems with categories and handlers lists etc.
-			$g_project_override = $t_issue->project_id;
+			$this->setProjectOverride( $t_issue->project_id );
 		}
 
 		# Ensure user has access to update the issue
