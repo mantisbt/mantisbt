@@ -40,6 +40,16 @@ abstract class Command
 	protected $data;
 
 	/**
+	 * @var bool True if setProjectOverride() saved the previous override.
+	 */
+	private $projectOverrideSaved = false;
+
+	/**
+	 * @var int|null The project override before setProjectOverride() was called.
+	 */
+	private $previousProjectOverride = null;
+
+	/**
 	 * Command constructor taking in all required data to execute the command.
 	 *
 	 * @param array $p_data The command data.
@@ -113,6 +123,42 @@ abstract class Command
 	}
 
 	/**
+	 * Override the current project for the duration of execute().
+	 *
+	 * The previous override is restored when execute() returns or throws,
+	 * so the override does not leak to the caller or, for nested commands,
+	 * to the outer command.
+	 *
+	 * @param int $p_project_id The project id.
+	 *
+	 * @return void
+	 */
+	protected function setProjectOverride( $p_project_id ) {
+		global $g_project_override;
+
+		if( !$this->projectOverrideSaved ) {
+			$this->previousProjectOverride = $g_project_override;
+			$this->projectOverrideSaved = true;
+		}
+
+		$g_project_override = $p_project_id;
+	}
+
+	/**
+	 * Restore the project override saved by setProjectOverride(), if any.
+	 *
+	 * @return void
+	 */
+	private function restoreProjectOverride() {
+		global $g_project_override;
+
+		if( $this->projectOverrideSaved ) {
+			$g_project_override = $this->previousProjectOverride;
+			$this->projectOverrideSaved = false;
+		}
+	}
+
+	/**
 	 * Execute the command.  This may throw a CommandException is execution is
 	 * interrupted. The command is expected to trigger events that are handled
 	 * by plugins as part of execution.
@@ -136,7 +182,11 @@ abstract class Command
 			$this->data['options'] = array();
 		}
 
-		$this->validate();
-		return $this->process();
+		try {
+			$this->validate();
+			return $this->process();
+		} finally {
+			$this->restoreProjectOverride();
+		}
 	}
 }
