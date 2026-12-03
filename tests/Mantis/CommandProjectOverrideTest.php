@@ -158,6 +158,24 @@ class CommandProjectOverrideTest extends MantisCoreBase {
 		$this->assertSame( 5, $t_result['during'] );
 		$this->assertSame( 5, $g_project_override );
 	}
+
+	/**
+	 * Deleting a project must not leave the override on the deleted project,
+	 * so that manage_proj_delete.php only resets the current project when
+	 * the deleted project was the current one (#37523).
+	 */
+	public function testProjectDeleteRestoresOverride() {
+		global $g_project_override;
+		$g_project_override = null;
+
+		$t_project_id = project_create( 'CommandProjectOverrideTest ' . rand( 1, 1000000 ), '', 10 );
+
+		$t_command = new \ProjectDeleteCommand( [ 'query' => [ 'id' => $t_project_id ] ] );
+		$t_command->execute();
+
+		$this->assertFalse( project_exists( $t_project_id ), 'Project must be deleted' );
+		$this->assertNull( $g_project_override, 'Override must not point to the deleted project' );
+	}
 }
 
 /**
