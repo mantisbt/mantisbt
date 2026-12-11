@@ -54,7 +54,7 @@ class ProjectDeleteCommand extends Command {
 				array( $this->id ) );
 		}
 
-		$t_threshold = config_get( 'delete_project_threshold', null, null, $this->id );
+		$t_threshold = config_get( 'delete_project_threshold', null, NO_USER, $this->id );
 		if( !access_has_project_level( $t_threshold, $this->id ) ) {
 			throw new ClientException(
 				'Access denied to delete project',
