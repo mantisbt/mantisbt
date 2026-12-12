@@ -82,28 +82,6 @@ class ProjectUpdateCommand extends Command {
 	private $file_path;
 
 	/**
-	 * Constructor
-	 *
-	 * $p_data['query'] is expected to contain:
-	 * - id (int)
-	 *
-	 * $p_data['payload'] is expected to a subset of the following fields:
-	 * - id (int)
-	 * - name (string)
-	 * - description (string)
-	 * - view_state (int)
-	 * - inherit_global (int)
-	 * - status (int)
-	 * - enabled (int)
-	 * - file_path (string)
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the inputs and access level.
 	 *
 	 * @throws ClientException

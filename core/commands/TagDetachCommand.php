@@ -47,13 +47,6 @@ class TagDetachCommand extends Command {
 	private $user_id;
 
 	/**
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the data.
 	 *
 	 * @throws ClientException

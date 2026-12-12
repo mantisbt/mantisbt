@@ -37,19 +37,6 @@ class ProjectHierarchyDeleteCommand extends Command {
 	private $subproject_id;
 
 	/**
-	 * Constructor
-	 *
-	 * $p_data['query'] is expected to contain:
-	 * - project_id (int)
-	 * - subproject_id (int)
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the data.
 	 */
 	function validate() {
@@ -66,7 +53,6 @@ class ProjectHierarchyDeleteCommand extends Command {
 				ERROR_PROJECT_NOT_FOUND,
 				array( $this->project_id ) );
 		}
-
 
 		$this->subproject_id = helper_parse_id( $this->query( 'subproject_id' ), 'subproject_id' );
 		if( !project_exists( $this->subproject_id ) ) {

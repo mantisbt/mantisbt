@@ -70,15 +70,6 @@ class ProjectAddCommand extends Command {
 	private $file_path;
 
 	/**
-	 * Constructor
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the inputs and user access level.
 	 *
 	 * @return void

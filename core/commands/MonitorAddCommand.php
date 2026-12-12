@@ -42,19 +42,6 @@ class MonitorAddCommand extends Command {
 	private $userIdsToAdd;
 
 	/**
-	 * $p_data['payload'] is expected to contain:
-	 * - issue_id
-	 * - users (array of users) each user as
-	 *   - an array having a key value for id or name or real_name or name_or_realname.
-	 *     id takes first priority, name second, real_name third, name_or_realname fourth.
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the data.
 	 */
 	function validate() {

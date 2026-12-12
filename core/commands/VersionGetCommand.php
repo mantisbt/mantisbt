@@ -43,20 +43,6 @@ class VersionGetCommand extends Command {
 	private $version_id;
 
 	/**
-	 * $p_data['query'] is expected to contain:
-	 * - project_id (int)
-	 * - version_id (int) - optional
-	 * - obsolete (int) - optional - 1 to include obsolete versions, 0 to exclude them. default 0.
-	 * - released (int) - optional - default null
-	 * - inherit (int) - optional - 1 to include inherited versions, 0 to exclude them. default 0.
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the data.
 	 * @throws ClientException
 	 */
