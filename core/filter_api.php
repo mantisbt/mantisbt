@@ -1218,10 +1218,6 @@ function filter_get_bug_rows_filter( $p_project_id = null, $p_user_id = null ) {
 		$t_filter = user_get_bug_filter( $t_user_id, $t_project_id );
 	}
 
-	# if filter isn't return above, create a new filter from an empty array.
-	if( false === $t_filter ) {
-		$t_filter = array();
-	}
 	return $t_filter;
 }
 
