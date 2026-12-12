@@ -128,10 +128,12 @@ class ProjectUsersAddCommand extends Command {
 	/**
 	 * Process the command.
 	 *
-	 * @return void
+	 * @return array Command response
 	 */
 	public function process() {
 		# This is an upsert, it will work for adding a user or modifying their access level.
 		project_add_user( $this->project_id, $this->user_id, $this->access_level );
+
+		return array();
 	}
 }
