@@ -1321,6 +1321,7 @@ function file_get_mime_type_for_content( $p_content ) {
  *
  * @return array|bool array containing file type and content or false on
  *                    failure to retrieve file
+ * @throws ClientException
  * @throws StateException
  */
 function file_get_content( $p_file_id, $p_type = 'bug' ) {
@@ -1374,7 +1375,6 @@ function file_get_content( $p_file_id, $p_type = 'bug' ) {
 		default:
 			throw new StateException( "Unknown file upload method", ERROR_GENERIC );
 	}
-	return false;
 }
 
 /**

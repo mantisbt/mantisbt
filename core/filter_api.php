@@ -1135,17 +1135,19 @@ function filter_get_field( $p_filter_id, $p_field_name ) {
  *   I really preferred not having to pass all the params in if you didn't want to, but I wanted to get
  *   rid of the errors for now.  If we can think of a better way later (maybe return an object) that would be great.
  *
- * @param int      &$p_page_number  Page number of the page you want to see (set to the actual page on return).
- * @param int      &$p_per_page     The number of bugs to see per page (set to actual on return).
- *                                    -1   indicates you want to see all bugs
+ * @param int      &$p_page_number  Number of the page you want to see (set to the actual page on return).
+ * @param int      &$p_per_page     Number of bugs to see per page (set to actual on return).
+ *                                    -1   indicates you want to see all bugs;
  *                                    null indicates you want to use the value specified in the filter.
- * @param int      &$p_page_count   You don't need to give a value here, the number of pages will be stored here on return.
- * @param int      &$p_bug_count    You don't need to give a value here, the number of bugs will be stored here on return.
- * @param mixed    $p_custom_filter Custom Filter to use.
+ * @param int      &$p_page_count   Output only. Will hold the number of pages on return.
+ * @param int      &$p_bug_count    Output only. Will hold the number of bugs on return.
+ * @param mixed    $p_custom_filter Custom Filter to use. If null (default), the
+ *                                  current filter defined for the user and project
+ *                                  will be used
  * @param int|null $p_project_id    Project id to use in filtering.
  * @param int|null $p_user_id       User id to use as current user when filtering.
  * @param bool     $p_show_sticky   True/false - get sticky issues only.
- * @param bool  $p_visible_only  If true (default), only allow sorting on visible columns.
+ * @param bool     $p_visible_only  If true (default), only allow sorting on visible columns.
  *
  * @return array
  */
