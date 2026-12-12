@@ -51,6 +51,8 @@ class ProjectHierarchyDeleteCommand extends Command {
 
 	/**
 	 * Validate the data.
+	 *
+	 * @return void
 	 */
 	function validate() {
 		if ( config_get_global( 'subprojects_enabled' ) == OFF ) {

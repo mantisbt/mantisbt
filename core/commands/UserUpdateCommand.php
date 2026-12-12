@@ -114,6 +114,7 @@ class UserUpdateCommand extends Command {
 	/**
 	 * Validate the data.
 	 *
+	 * @return void
 	 * @throws ClientException
 	 */
 	function validate() {
@@ -286,7 +287,6 @@ class UserUpdateCommand extends Command {
 	 * Process the command.
 	 *
 	 * @return array Command response
-	 *
 	 * @throws ClientException|\PHPMailer\PHPMailer\Exception
 	 */
 	public function process() {

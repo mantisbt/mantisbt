@@ -55,6 +55,7 @@ class VersionAddCommand extends Command {
 
 	/**
 	 * Validate the data.
+	 * @return void
 	 * @throws ClientException
 	 */
 	function validate() {

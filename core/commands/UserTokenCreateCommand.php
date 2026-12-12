@@ -50,6 +50,7 @@ class UserTokenCreateCommand extends Command {
 	/**
 	 * Validate the data.
 	 *
+	 * @return void
 	 * @throws ClientException
 	 */
 	function validate() {
@@ -125,6 +126,7 @@ class UserTokenCreateCommand extends Command {
 	/**
 	 * Process the Command.
 	 *
+	 * @return array Command response
 	 * @throws ClientException
 	 */
 	function process() {

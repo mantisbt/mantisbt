@@ -110,6 +110,8 @@ class IssueNoteAddCommand extends Command {
 
 	/**
 	 * Validate the data.
+	 *
+	 * @return void
 	 */
 	function validate() {
 		# Validate issue note type

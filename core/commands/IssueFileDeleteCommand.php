@@ -42,6 +42,7 @@ class IssueFileDeleteCommand extends Command {
 	/**
 	 * Validate the deletion request and its permissions.
 	 *
+	 * @return void
 	 * @throws ClientException
 	 */
 	function validate() {

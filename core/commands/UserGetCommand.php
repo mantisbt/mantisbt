@@ -60,6 +60,8 @@ class UserGetCommand extends Command {
 
 	/**
 	 * Validate the data.
+	 *
+	 * @return void
 	 */
 	function validate() {
 		$t_current_user_id = auth_get_current_user_id();

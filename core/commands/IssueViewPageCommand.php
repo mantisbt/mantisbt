@@ -70,6 +70,7 @@ class IssueViewPageCommand extends Command {
 	/**
 	 * Validate the data.
 	 *
+	 * @return void
 	 * @throws ClientException
 	 */
 	function validate() {
@@ -82,7 +83,6 @@ class IssueViewPageCommand extends Command {
 	 * Process the command.
 	 *
 	 * @return array Command response
-	 *
 	 * @throws ClientException
 	 */
 	public function process() {

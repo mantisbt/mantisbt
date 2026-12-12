@@ -85,6 +85,8 @@ class UserCreateCommand extends Command {
 
 	/**
 	 * Validate the data.
+	 *
+	 * @return void
 	 */
 	function validate() {
 		# Ensure user has access level to create users

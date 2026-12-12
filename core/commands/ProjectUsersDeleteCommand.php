@@ -64,6 +64,8 @@ class ProjectUsersDeleteCommand extends Command {
 
 	/**
 	 * Validate the data.
+	 *
+	 * @return void
 	 */
 	function validate() {
 		$t_project = $this->payload( 'project' );

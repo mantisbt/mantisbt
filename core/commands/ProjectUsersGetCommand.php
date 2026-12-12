@@ -96,6 +96,8 @@ class ProjectUsersGetCommand extends Command {
 
 	/**
 	 * Validate the data.
+	 *
+	 * @return void
 	 */
 	function validate() {
 		$this->user_id = auth_get_current_user_id();

@@ -59,6 +59,8 @@ class ConfigsGetCommand extends Command {
 
 	/**
 	 * Validate the data.
+	 *
+	 * @return void
 	 */
 	function validate() {
 		$this->options = $this->query( 'option' );

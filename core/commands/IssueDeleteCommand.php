@@ -40,6 +40,8 @@ class IssueDeleteCommand extends Command {
 
 	/**
 	 * Validate the data.
+	 *
+	 * @return void
 	 */
 	function validate() {
 		$this->id = $this->query( 'id' );

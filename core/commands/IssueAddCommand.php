@@ -106,6 +106,8 @@ class IssueAddCommand extends Command {
 
 	/**
 	 * Validate the data.
+	 *
+	 * @return void
 	 * @throws ClientException
 	 */
 	public function validate() {

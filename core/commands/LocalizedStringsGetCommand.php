@@ -35,6 +35,8 @@ class LocalizedStringsGetCommand extends Command {
 
 	/**
 	 * Validate the data.
+	 *
+	 * @return void
 	 */
 	function validate() {
 	}

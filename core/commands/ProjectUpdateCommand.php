@@ -106,6 +106,7 @@ class ProjectUpdateCommand extends Command {
 	/**
 	 * Validate the inputs and access level.
 	 *
+	 * @return void
 	 * @throws ClientException
 	 */
 	public function validate() {

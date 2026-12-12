@@ -77,6 +77,8 @@ class IssueRelationshipAddCommand extends Command {
 
 	/**
 	 * Validate the data.
+	 *
+	 * @return void
 	 */
 	function validate() {
 		$t_type = $this->payload( 'type', array( 'id' => BUG_RELATED ) );
