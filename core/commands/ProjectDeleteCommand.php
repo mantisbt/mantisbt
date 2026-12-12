@@ -46,19 +46,19 @@ class ProjectDeleteCommand extends Command {
 	 * @throws ClientException
 	 */
 	function validate() {
-		$t_user_id = auth_get_current_user_id();
-		if( !access_has_project_level( config_get( 'delete_project_threshold', null, $t_user_id, $this->id ) ) ) {
-			throw new ClientException(
-				'Access denied to delete project',
-				ERROR_ACCESS_DENIED );
-		}
-
 		$this->id = helper_parse_id( $this->query( 'id' ), 'project_id' );
 		if( !project_exists( $this->id ) ) {
 			throw new ClientException(
 				"Project '$this->id' not found",
 				ERROR_PROJECT_NOT_FOUND,
 				array( $this->id ) );
+		}
+
+		$t_threshold = config_get( 'delete_project_threshold', null, NO_USER, $this->id );
+		if( !access_has_project_level( $t_threshold, $this->id ) ) {
+			throw new ClientException(
+				'Access denied to delete project',
+				ERROR_ACCESS_DENIED );
 		}
 	}
 
