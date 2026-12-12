@@ -54,7 +54,7 @@ abstract class Command
 	 *
 	 * @return void
 	 */
-	abstract protected function validate();
+	abstract public function validate();
 
 	/**
 	 * The core execution of the command (e.g. assigning an issue) with no knowledge
@@ -62,7 +62,7 @@ abstract class Command
 	 *
 	 * @return array The results of the command processing that goes into $executionResults
 	 */
-	abstract protected function process();
+	abstract public function process();
 
 	/**
 	 * Gets the value of the option or default.

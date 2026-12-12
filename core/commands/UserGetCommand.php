@@ -143,7 +143,7 @@ class UserGetCommand extends Command {
 	 *
 	 * @return array Command response
 	 */
-	protected function process() {
+	public function process() {
 		$t_result = mci_user_get( $this->target_user_id, $this->select );
 
 		if( $this->option( 'return_as_users', true ) ) {

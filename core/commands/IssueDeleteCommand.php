@@ -72,7 +72,7 @@ class IssueDeleteCommand extends Command {
 	 *
 	 * @return array Command response
 	 */
-	protected function process() {
+	public function process() {
 		log_event( LOG_WEBSERVICE, "deleting issue '" . $this->id . "'" );
 		bug_delete( $this->id );
 		return [];

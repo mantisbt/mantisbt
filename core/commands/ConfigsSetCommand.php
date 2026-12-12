@@ -172,7 +172,7 @@ class ConfigsSetCommand extends Command {
 	 *
 	 * @return array Command response
 	 */
-	protected function process() {
+	public function process() {
 		# The edit case is internal only to web UI, and it will always have a single config option
 		if( MANAGE_CONFIG_ACTION_EDIT === $this->option( 'edit_action', MANAGE_CONFIG_ACTION_CREATE ) ) {
 			$t_original_option = $this->option( 'original_option' );

@@ -44,7 +44,7 @@ class LocalizedStringsGetCommand extends Command {
 	 *
 	 * @return array Command response
 	 */
-	protected function process() {
+	public function process() {
 		$t_strings = $this->query( 'string' );
 		if( !is_array( $t_strings ) ) {
 			$t_strings = array( $t_strings );

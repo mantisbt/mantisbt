@@ -119,7 +119,7 @@ class UserResetPasswordCommand extends Command {
 	 * @return array Command response
 	 * @throws ClientException
 	 */
-	protected function process() {
+	public function process() {
 		# If the password can be changed, reset it
 		if( $this->action == self::RESET
 			&& auth_can_set_password( $this->user_id_reset )

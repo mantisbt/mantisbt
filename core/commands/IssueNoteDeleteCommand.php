@@ -100,7 +100,7 @@ class IssueNoteDeleteCommand extends Command {
 	 *
 	 * @return array Command response
 	 */
-	protected function process() {
+	public function process() {
         bugnote_delete( $this->id );
         return array(
             'id' => $this->id,

@@ -87,7 +87,7 @@ class TagDetachCommand extends Command {
 	 * @return array Command response
 	 * @throws ClientException
 	 */
-	protected function process() {
+	public function process() {
 		if( tag_bug_is_attached( $this->tag_id, $this->issue_id ) ) {
 			tag_bug_detach( $this->tag_id, $this->issue_id );
 			event_signal( 'EVENT_TAG_DETACHED', array( $this->issue_id, array( $this->tag_id ) ) );

@@ -87,7 +87,7 @@ class CategoryUpdateCommand extends Command {
 	 *
 	 * @return array The updated category response.
 	 */
-	protected function process() {
+	public function process() {
 		$t_name = trim( (string)$this->payload( 'name', $this->old_category['name'] ) );
 		$t_enabled = $this->payload( 'enabled' );
 		if( $t_enabled === null ) {

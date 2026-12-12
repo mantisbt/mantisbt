@@ -109,7 +109,7 @@ class IssueFileDeleteCommand extends Command {
 	 * @return array
 	 * @throws ClientException
 	 */
-	protected function process() {
+	public function process() {
 		file_delete( $this->file_id, 'bug' );
 		return array( 'issue_id' => $this->issue_id );
 	}

@@ -67,7 +67,7 @@ class ProjectDeleteCommand extends Command {
 	 *
 	 * @return array Command response
 	 */
-	protected function process() {
+	public function process() {
 		global $g_project_override;
 		$g_project_override = $this->id;
 

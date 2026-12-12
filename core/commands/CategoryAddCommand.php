@@ -74,7 +74,7 @@ class CategoryAddCommand extends Command {
 	 *
 	 * @return array The created category response.
 	 */
-	protected function process() {
+	public function process() {
 		$t_id = category_add( $this->project_id, $this->name );
 		category_cache_flush( $this->project_id );
 		$t_enabled = (bool)$this->payload( 'enabled', true );

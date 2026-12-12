@@ -108,7 +108,7 @@ class IssueAddCommand extends Command {
 	 * Validate the data.
 	 * @throws ClientException
 	 */
-	protected function validate() {
+	public function validate() {
 		$this->user_id = auth_get_current_user_id();
 
 		$t_issue = $this->payload( 'issue' );
@@ -384,7 +384,7 @@ class IssueAddCommand extends Command {
 	 * @return array Command response
 	 * @throws ClientException
 	 */
-	protected function process() {
+	public function process() {
 		$t_issue = $this->payload( 'issue' );
 
 		if( !$this->option( 'skip_moderation', false ) ) {

@@ -67,7 +67,7 @@ class IssueMoveCommand extends Command {
 	 * @return void
 	 * @throws ClientException When validation fails.
 	 */
-	protected function validate(): void {
+	public function validate(): void {
 		$this->issue_id = helper_parse_issue_id( $this->query( 'issue_id' ) );
 		bug_ensure_exists( $this->issue_id );
 
@@ -119,7 +119,7 @@ class IssueMoveCommand extends Command {
 	 *
 	 * @return array The moved issue identifiers.
 	 */
-	protected function process(): array {
+	public function process(): array {
 		$t_existing_issue = bug_get( $this->issue_id, true );
 		bug_move( $this->issue_id, $this->target_project_id );
 		bug_clear_cache_all( $this->issue_id );

@@ -108,7 +108,7 @@ class ProjectUpdateCommand extends Command {
 	 *
 	 * @throws ClientException
 	 */
-	protected function validate() {
+	public function validate() {
 		$this->id = (int)$this->query( 'id' );
 		if( $this->id == ALL_PROJECTS || $this->id < 1 ) {
 			throw new ClientException(
@@ -177,7 +177,7 @@ class ProjectUpdateCommand extends Command {
 	 *
 	 * @return array
 	 */
-	protected function process() {
+	public function process() {
 		project_update(
 			$this->id,
 			$this->name,

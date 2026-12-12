@@ -102,7 +102,7 @@ class IssueRelationshipDeleteCommand extends Command {
 	 *
 	 * @return array Command response
 	 */
-	protected function process() {
+	public function process() {
 		$t_relationship_id = helper_parse_id( $this->query( 'relationship_id' ), 'relationship_id' );
 		relationship_delete( $t_relationship_id );
 		return array();

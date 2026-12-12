@@ -92,7 +92,7 @@ class VersionGetCommand extends Command {
 	 *
 	 * @return array Command response
 	 */
-	protected function process() {
+	public function process() {
 		global $g_project_override;
 
 		$t_prev_project_id = $g_project_override;

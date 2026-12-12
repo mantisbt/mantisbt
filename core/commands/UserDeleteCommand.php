@@ -89,7 +89,7 @@ class UserDeleteCommand extends Command {
 	 *
 	 * @return array Command response
 	 */
-	protected function process() {
+	public function process() {
 		user_delete( $this->user_id_to_delete );
 		return array();
 	}

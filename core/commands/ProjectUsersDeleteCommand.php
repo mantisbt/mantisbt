@@ -122,7 +122,7 @@ class ProjectUsersDeleteCommand extends Command {
 	 *
 	 * @return array Command response
 	 */
-	protected function process() {
+	public function process() {
 		if( $this->user_id === ALL_USERS ) {
 			project_remove_all_users(
 				$this->project_id,

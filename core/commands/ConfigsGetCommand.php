@@ -104,7 +104,7 @@ class ConfigsGetCommand extends Command {
 	 *
 	 * @return array Command response
 	 */
-	protected function process() {
+	public function process() {
 		$t_configs = array();
 
 		foreach( $this->options as $t_option ) {

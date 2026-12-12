@@ -65,7 +65,7 @@ class CategoryGetCommand extends Command {
 	 *
 	 * @return array The category collection response.
 	 */
-	protected function process() {
+	public function process() {
 		$t_rows = category_get_all_rows( $this->project_id );
 		if( $this->category_id !== null ) {
 			$t_rows = array_filter( $t_rows, function( $p_row ) {

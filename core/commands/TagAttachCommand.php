@@ -127,7 +127,7 @@ class TagAttachCommand extends Command {
 	 *
 	 * @return array Command response
 	 */
-	protected function process() {
+	public function process() {
 		$t_attached_tags = array();
 
 		# Attach tags that already exist

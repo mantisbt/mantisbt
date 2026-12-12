@@ -110,7 +110,7 @@ class ProjectHierarchyUpdateCommand extends Command {
 	 *
 	 * @return array Command response
 	 */
-	protected function process() {
+	public function process() {
 		if( $this->project_id != helper_get_current_project() ) {
 			# in case the current project is not the same project of the bug we are
 			# viewing, override the current project. This to avoid problems with

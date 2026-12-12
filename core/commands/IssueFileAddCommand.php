@@ -154,7 +154,7 @@ class IssueFileAddCommand extends Command
 	 * @throws ClientException
 	 * @throws ServiceException
 	 */
-	protected function process() {
+	public function process() {
 		if( $this->issue->project_id != helper_get_current_project() ) {
 			# in case the current project is not the same project of the bug we are
 			# viewing, override the current project. This to avoid problems with

@@ -85,7 +85,7 @@ class IssueViewPageCommand extends Command {
 	 *
 	 * @throws ClientException
 	 */
-	protected function process() {
+	public function process() {
 		$t_force_readonly = $this->option( 'force_readonly', false );
 		$t_anonymous_user = current_user_is_anonymous();
 

@@ -72,7 +72,7 @@ class IssueFileGetCommand extends Command {
 	 * @return array Command response
 	 * @throws ClientException
 	 */
-	protected function process() {
+	public function process() {
 		$t_issue = bug_get( $this->issue_id, true );
 
 		if( $t_issue->project_id != helper_get_current_project() ) {

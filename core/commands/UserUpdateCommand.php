@@ -289,7 +289,7 @@ class UserUpdateCommand extends Command {
 	 *
 	 * @throws ClientException|\PHPMailer\PHPMailer\Exception
 	 */
-	protected function process() {
+	public function process() {
 		$this->update_user( $this->new_user );
 
 		# Project specific access rights override global levels, hence, for users who are changed

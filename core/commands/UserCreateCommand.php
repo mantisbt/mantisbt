@@ -134,7 +134,7 @@ class UserCreateCommand extends Command {
 	 *
 	 * @return array Command response
 	 */
-	protected function process() {
+	public function process() {
 		# Need to send the user creation mail in the tracker language, not in the creating admin's language
 		# Park the current language name until the user has been created
 		lang_push( config_get_global( 'default_language' ) );
