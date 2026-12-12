@@ -39,6 +39,7 @@ class ProjectFieldLinkCommand extends Command {
 	 * Validate the data.
 	 *
 	 * @return void
+	 * @throws ClientException
 	 */
 	function validate() {
 		$this->project_id = helper_parse_id( $this->query( 'project_id' ), 'project_id' );

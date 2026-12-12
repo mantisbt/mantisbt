@@ -58,6 +58,7 @@ class MonitorAddCommand extends Command {
 	 * Validate the data.
 	 *
 	 * @return void
+	 * @throws ClientException
 	 */
 	function validate() {
 		$t_issue_id = helper_parse_issue_id( $this->query( 'issue_id' ) );

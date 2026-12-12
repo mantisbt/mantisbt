@@ -53,6 +53,7 @@ abstract class Command
 	 * value that are missing.
 	 *
 	 * @return void
+	 * @throws ClientException
 	 */
 	abstract public function validate();
 

@@ -77,6 +77,7 @@ class TagAttachCommand extends Command {
 	 * Validate the data.
 	 *
 	 * @return void
+	 * @throws ClientException
 	 */
 	function validate() {
 		$this->issue_id = helper_parse_issue_id( $this->query( 'issue_id' ) );

@@ -43,6 +43,7 @@ class UserDeleteCommand extends Command {
 	 * Validate the data.
 	 *
 	 * @return void
+	 * @throws ClientException
 	 */
 	function validate() {
 		$this->user_id_to_delete = (int)$this->query( 'id', null );

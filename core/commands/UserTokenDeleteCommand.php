@@ -41,6 +41,7 @@ class UserTokenDeleteCommand extends Command {
 	 * Validate the data.
 	 *
 	 * @return void
+	 * @throws ClientException
 	 */
 	function validate() {
 		$t_current_user_id = auth_get_current_user_id();

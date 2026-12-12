@@ -82,6 +82,7 @@ class ProjectAddCommand extends Command {
 	 * Validate the inputs and user access level.
 	 *
 	 * @return void
+	 * @throws ClientException
 	 */
 	function validate() {
 		if( !access_has_global_level( config_get( 'create_project_threshold' ) ) ) {
