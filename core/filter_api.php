@@ -1213,7 +1213,7 @@ function filter_get_bug_rows_filter( $p_project_id = null, $p_user_id = null ) {
 	}
 
 	if( $t_user_id == $t_current_user_id ) {
-		$t_filter = current_user_get_bug_filter();
+		$t_filter = current_user_get_bug_filter( $t_project_id );
 	} else {
 		$t_filter = user_get_bug_filter( $t_user_id, $t_project_id );
 	}
