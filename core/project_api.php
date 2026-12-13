@@ -64,6 +64,41 @@ use Mantis\Exceptions\ClientException;
 use Mantis\Exceptions\ServiceException;
 
 /**
+ * Overrides the current project, so that helper_get_current_project() and
+ * config_get() calls without a project resolve to the specified project
+ * rather than the user's current project. For example, to work on an issue
+ * in the context of its project.
+ *
+ * @param int|null $p_project_id The project id to make current, or null
+ *                               to clear the override.
+ *
+ * @return int|null The previous project override, or null if none was set.
+ *
+ * @access public
+ */
+function project_override( $p_project_id ) {
+	global $g_project_override;
+
+	$t_old_project_id = project_override_get();
+	$g_project_override = $p_project_id === null ? null : (int)$p_project_id;
+
+	return $t_old_project_id;
+}
+
+/**
+ * Gets the current project override.
+ *
+ * @return int|null The project override, or null if none is set.
+ *
+ * @access public
+ */
+function project_override_get() {
+	global $g_project_override;
+
+	return $g_project_override === null ? null : (int)$g_project_override;
+}
+
+/**
  * Checks if there are no projects defined.
  *
  * @return bool True if there are no projects defined, false otherwise.
