@@ -44,6 +44,10 @@ class CommandTest extends MantisCoreBase {
 			protected function process(): array {
 				return [];
 			}
+
+			public function public_project_config_get( $p_config, $p_project_id = null ) {
+				return $this->project_config_get( $p_config, $p_project_id );
+			}
 		};
 	}
 
@@ -245,5 +249,57 @@ class CommandTest extends MantisCoreBase {
 		$this->assertTrue( $t_command->option( 'allow_reassign', false ) );
 		$this->assertSame( 0, $t_command->option( 'new_category_id', 0 ) );
 		$this->assertNull( $t_command->payload( 'name' ) );
+	}
+
+	/**
+	 * project_config_get() returns the project's value and ignores a
+	 * current user override. With no project id, it uses the project override.
+	 *
+	 * @return void
+	 */
+	public function testProjectConfigGetIgnoresUserOverride() {
+		global $g_project_override;
+
+		self::login();
+		$t_option = 'manage_project_threshold';
+		$t_project_id = 1;
+		$t_user_id = auth_get_current_user_id();
+		$t_project_value = 61;
+		$t_user_value = 62;
+
+		$t_project_had_value = config_is_set_in_database( $t_option, ALL_USERS, $t_project_id );
+		$t_project_old_value = config_get( $t_option, null, ALL_USERS, $t_project_id );
+		$t_user_had_value = config_is_set_in_database( $t_option, $t_user_id, $t_project_id );
+		$t_user_old_value = config_get( $t_option, null, $t_user_id, $t_project_id );
+		$t_old_override = $g_project_override;
+
+		config_set( $t_option, $t_project_value, ALL_USERS, $t_project_id );
+		config_set( $t_option, $t_user_value, $t_user_id, $t_project_id );
+
+		try {
+			$t_command = $this->createCommand( [] );
+
+			# Sanity check: the user override applies when looking up for the user
+			$this->assertSame( $t_user_value, (int)config_get( $t_option, null, $t_user_id, $t_project_id ) );
+
+			$this->assertSame( $t_project_value, (int)$t_command->public_project_config_get( $t_option, $t_project_id ) );
+
+			$g_project_override = $t_project_id;
+			$this->assertSame( $t_project_value, (int)$t_command->public_project_config_get( $t_option ) );
+		} finally {
+			$g_project_override = $t_old_override;
+
+			if( $t_user_had_value ) {
+				config_set( $t_option, $t_user_old_value, $t_user_id, $t_project_id );
+			} else {
+				config_delete( $t_option, $t_user_id, $t_project_id );
+			}
+
+			if( $t_project_had_value ) {
+				config_set( $t_option, $t_project_old_value, ALL_USERS, $t_project_id );
+			} else {
+				config_delete( $t_option, ALL_USERS, $t_project_id );
+			}
+		}
 	}
 }

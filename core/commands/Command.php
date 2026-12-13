@@ -150,6 +150,19 @@ abstract class Command
 	}
 
 	/**
+	 * Gets a configuration value for a project, ignoring user specific overrides.
+	 *
+	 * @param string       $p_config     The configuration option name.
+	 * @param integer|null $p_project_id The project id, or null for the current
+	 *                                   project (or project override, if set).
+	 *
+	 * @return mixed The configuration value.
+	 */
+	protected function project_config_get( $p_config, $p_project_id = null ) {
+		return config_get( $p_config, /* default */ null, NO_USER, $p_project_id );
+	}
+
+	/**
 	 * Execute the command.  This may throw a CommandException is execution is
 	 * interrupted. The command is expected to trigger events that are handled
 	 * by plugins as part of execution.
