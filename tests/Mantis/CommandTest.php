@@ -30,23 +30,75 @@ namespace Mantis\tests\Mantis;
  */
 class CommandTest extends MantisCoreBase {
 	/**
-	 * Build a minimal command that does nothing, so accessors can be tested
-	 * without any command specific validation or side effects.
+	 * @var integer|null Project override before each test, restored after it.
+	 */
+	private $saved_project_override;
+
+	/**
+	 * Save the project override, since some tests change it.
 	 *
-	 * @param array $p_data The command data.
+	 * @return void
+	 */
+	protected function setUp(): void {
+		global $g_project_override;
+
+		parent::setUp();
+		$this->saved_project_override = $g_project_override;
+	}
+
+	/**
+	 * Restore the project override.
+	 *
+	 * @return void
+	 */
+	protected function tearDown(): void {
+		global $g_project_override;
+
+		$g_project_override = $this->saved_project_override;
+		parent::tearDown();
+	}
+
+	/**
+	 * Build a minimal command that does nothing by default, so accessors can
+	 * be tested without any command specific validation or side effects.
+	 *
+	 * @param array         $p_data     The command data.
+	 * @param callable|null $p_validate Called by validate() with the command.
+	 * @param callable|null $p_process  Called by process() with the command;
+	 *                                  its return value is the result.
 	 * @return \Command
 	 */
-	private function createCommand( array $p_data ) {
-		return new class( $p_data ) extends \Command {
+	private function createCommand( array $p_data, ?callable $p_validate = null, ?callable $p_process = null ) {
+		return new class( $p_data, $p_validate, $p_process ) extends \Command {
+			private $validate_fn;
+			private $process_fn;
+
+			public function __construct( array $p_data, ?callable $p_validate, ?callable $p_process ) {
+				parent::__construct( $p_data );
+				$this->validate_fn = $p_validate;
+				$this->process_fn = $p_process;
+			}
+
 			protected function validate(): void {
+				if( $this->validate_fn ) {
+					( $this->validate_fn )( $this );
+				}
 			}
 
 			protected function process(): array {
-				return [];
+				return $this->process_fn ? ( $this->process_fn )( $this ) : [];
 			}
 
 			public function public_project_config_get( $p_config, $p_project_id = null ) {
 				return $this->project_config_get( $p_config, $p_project_id );
+			}
+
+			public function public_project_push_current( $p_project_id ) {
+				return $this->project_push_current( $p_project_id );
+			}
+
+			public function public_project_pop_current() {
+				return $this->project_pop_current();
 			}
 		};
 	}
@@ -301,5 +353,283 @@ class CommandTest extends MantisCoreBase {
 				config_delete( $t_option, ALL_USERS, $t_project_id );
 			}
 		}
+	}
+
+	/**
+	 * project_push_current() sets the project override and
+	 * project_pop_current() restores the previous one.
+	 *
+	 * @return void
+	 */
+	public function testProjectPushPopRestoresPreviousOverride() {
+		global $g_project_override;
+
+		$g_project_override = null;
+		$t_command = $this->createCommand( [] );
+
+		$t_command->public_project_push_current( 5 );
+		$this->assertSame( 5, $g_project_override );
+		$this->assertSame( 5, helper_get_current_project() );
+
+		$t_command->public_project_pop_current();
+		$this->assertNull( $g_project_override );
+	}
+
+	/**
+	 * Nested pushes are restored in reverse order.
+	 *
+	 * @return void
+	 */
+	public function testProjectPushPopNested() {
+		global $g_project_override;
+
+		$g_project_override = 1;
+		$t_command = $this->createCommand( [] );
+
+		$t_command->public_project_push_current( 2 );
+		$t_command->public_project_push_current( 3 );
+		$this->assertSame( 3, $g_project_override );
+
+		$t_command->public_project_pop_current();
+		$this->assertSame( 2, $g_project_override );
+
+		$t_command->public_project_pop_current();
+		$this->assertSame( 1, $g_project_override );
+	}
+
+	/**
+	 * project_pop_current() does nothing, not even flushing the config cache,
+	 * when nothing was pushed, including after all pushes were popped.
+	 *
+	 * @return void
+	 */
+	public function testProjectPopDoesNothingWhenNothingPushed() {
+		global $g_project_override;
+
+		$g_project_override = 7;
+		$t_command = $this->createCommand( [] );
+
+		$GLOBALS['g_cache_config']['command_test_sentinel'] = true;
+		$t_command->public_project_pop_current();
+		$this->assertSame( 7, $g_project_override );
+		$this->assertTrue( isset( $GLOBALS['g_cache_config']['command_test_sentinel'] ) );
+		unset( $GLOBALS['g_cache_config']['command_test_sentinel'] );
+
+		$t_command->public_project_push_current( 8 );
+		$t_command->public_project_pop_current();
+		$t_command->public_project_pop_current();
+		$this->assertSame( 7, $g_project_override );
+	}
+
+	/**
+	 * Both project_push_current() and project_pop_current() flush the
+	 * config cache.
+	 *
+	 * @return void
+	 */
+	public function testProjectPushPopFlushConfigCache() {
+		$t_command = $this->createCommand( [] );
+
+		$GLOBALS['g_cache_config']['command_test_sentinel'] = true;
+		$t_command->public_project_push_current( 2 );
+		$this->assertFalse( isset( $GLOBALS['g_cache_config']['command_test_sentinel'] ) );
+
+		$GLOBALS['g_cache_config']['command_test_sentinel'] = true;
+		$t_command->public_project_pop_current();
+		$this->assertFalse( isset( $GLOBALS['g_cache_config']['command_test_sentinel'] ) );
+	}
+
+	/**
+	 * Each command has its own stack: a command can't pop what another
+	 * command pushed.
+	 *
+	 * @return void
+	 */
+	public function testProjectStackIsPerCommand() {
+		global $g_project_override;
+
+		$g_project_override = null;
+		$t_outer = $this->createCommand( [] );
+		$t_inner = $this->createCommand( [] );
+
+		$t_outer->public_project_push_current( 2 );
+		$t_inner->public_project_pop_current();
+		$this->assertSame( 2, $g_project_override );
+
+		$t_inner->public_project_push_current( 3 );
+		$t_inner->public_project_pop_current();
+		$this->assertSame( 2, $g_project_override );
+
+		$t_outer->public_project_pop_current();
+		$this->assertNull( $g_project_override );
+	}
+
+	/**
+	 * project_push_current() returns the previous project override.
+	 *
+	 * @return void
+	 */
+	public function testProjectPushReturnsPreviousOverride() {
+		global $g_project_override;
+
+		$g_project_override = null;
+		$t_command = $this->createCommand( [] );
+
+		$this->assertNull( $t_command->public_project_push_current( 2 ) );
+		$this->assertSame( 2, $t_command->public_project_push_current( 3 ) );
+		$this->assertSame( 3, $t_command->public_project_push_current( 3 ) );
+	}
+
+	/**
+	 * execute() pops all projects still pushed when the command completes,
+	 * restoring the project override from before execution.
+	 *
+	 * @return void
+	 */
+	public function testExecutePopsAllPushedProjects() {
+		global $g_project_override;
+
+		self::login();
+		$g_project_override = 1;
+
+		$t_command = $this->createCommand(
+			[],
+			function( $p_command ) {
+				$p_command->public_project_push_current( 2 );
+			},
+			function( $p_command ) {
+				global $g_project_override;
+				$p_command->public_project_push_current( 3 );
+				return [ 'override' => $g_project_override ];
+			}
+		);
+
+		$t_result = $t_command->execute();
+
+		$this->assertSame( 3, $t_result['override'] );
+		$this->assertSame( 1, $g_project_override );
+	}
+
+	/**
+	 * execute() pops all pushed projects when the command throws.
+	 *
+	 * @return void
+	 */
+	public function testExecutePopsAllPushedProjectsOnException() {
+		global $g_project_override;
+
+		self::login();
+		$g_project_override = null;
+
+		$t_command = $this->createCommand(
+			[],
+			function( $p_command ) {
+				$p_command->public_project_push_current( 2 );
+				$p_command->public_project_push_current( 3 );
+				throw new \RuntimeException( 'validation failed' );
+			}
+		);
+
+		try {
+			$t_command->execute();
+			$this->fail( 'Expected exception was not thrown' );
+		} catch( \RuntimeException $e ) {
+			$this->assertSame( 'validation failed', $e->getMessage() );
+		}
+
+		$this->assertNull( $g_project_override );
+	}
+
+	/**
+	 * execute() leaves the project override, and the config cache, alone
+	 * when nothing was pushed or everything pushed was already popped.
+	 *
+	 * @return void
+	 */
+	public function testExecuteWithNothingPushedLeavesOverride() {
+		global $g_project_override;
+
+		self::login();
+		$g_project_override = 4;
+
+		$t_command = $this->createCommand(
+			[],
+			null,
+			function( $p_command ) {
+				$p_command->public_project_push_current( 5 );
+				$p_command->public_project_pop_current();
+				$GLOBALS['g_cache_config']['command_test_sentinel'] = true;
+				return [];
+			}
+		);
+
+		$t_command->execute();
+
+		$this->assertSame( 4, $g_project_override );
+		$this->assertTrue( isset( $GLOBALS['g_cache_config']['command_test_sentinel'] ) );
+		unset( $GLOBALS['g_cache_config']['command_test_sentinel'] );
+	}
+
+	/**
+	 * A nested command restores the outer command's project when it
+	 * completes, without popping what the outer command pushed.
+	 *
+	 * @return void
+	 */
+	public function testNestedExecuteRestoresOuterProject() {
+		global $g_project_override;
+
+		self::login();
+		$g_project_override = null;
+
+		$t_inner = $this->createCommand(
+			[],
+			null,
+			function( $p_command ) {
+				$p_command->public_project_push_current( 3 );
+				return [];
+			}
+		);
+
+		$t_outer = $this->createCommand(
+			[],
+			null,
+			function( $p_command ) use ( $t_inner ) {
+				global $g_project_override;
+				$p_command->public_project_push_current( 2 );
+				$t_inner->execute();
+				return [ 'override' => $g_project_override ];
+			}
+		);
+
+		$t_result = $t_outer->execute();
+
+		$this->assertSame( 2, $t_result['override'] );
+		$this->assertNull( $g_project_override );
+	}
+
+	/**
+	 * project_pop_current() returns the project override after the pop:
+	 * the restored one, or the unchanged current one when nothing was pushed.
+	 *
+	 * @return void
+	 */
+	public function testProjectPopReturnsNewOverride() {
+		global $g_project_override;
+
+		$g_project_override = 1;
+		$t_command = $this->createCommand( [] );
+
+		$this->assertSame( 1, $t_command->public_project_pop_current() );
+
+		$t_command->public_project_push_current( 2 );
+		$t_command->public_project_push_current( 3 );
+		$this->assertSame( 2, $t_command->public_project_pop_current() );
+		$this->assertSame( 1, $t_command->public_project_pop_current() );
+		$this->assertSame( 1, $t_command->public_project_pop_current() );
+
+		$g_project_override = null;
+		$t_command->public_project_push_current( 4 );
+		$this->assertNull( $t_command->public_project_pop_current() );
 	}
 }

@@ -40,6 +40,14 @@ abstract class Command
 	protected $data;
 
 	/**
+	 * Stack of project overrides saved by project_push_current(), to be
+	 * restored by project_pop_current().
+	 *
+	 * @var array
+	 */
+	private $project_stack = [];
+
+	/**
 	 * Command constructor taking in all required data to execute the command.
 	 *
 	 * @param array $p_data The command data.
@@ -163,6 +171,50 @@ abstract class Command
 	}
 
 	/**
+	 * Sets the current project via the project override, saving the previous
+	 * override so it can be restored by project_pop_current(), and flushes
+	 * the config cache.
+	 *
+	 * Projects still pushed when execute() completes, or throws, are popped
+	 * automatically, so the project override is always restored.
+	 *
+	 * @param integer $p_project_id The project id to make current.
+	 *
+	 * @return integer|null The previous project override, or null if none was set.
+	 */
+	protected function project_push_current( $p_project_id ) {
+		global $g_project_override;
+
+		$t_previous = $g_project_override;
+		$this->project_stack[] = $t_previous;
+		$g_project_override = (int)$p_project_id;
+		config_flush_cache();
+
+		return $t_previous;
+	}
+
+	/**
+	 * Restores the project override saved by the last project_push_current()
+	 * call, and flushes the config cache. Does nothing if nothing was pushed.
+	 *
+	 * @return integer|null The project override after the pop, which is the
+	 *                      restored one, or the unchanged current one if
+	 *                      nothing was pushed; null if no override is set.
+	 */
+	protected function project_pop_current() {
+		global $g_project_override;
+
+		if( empty( $this->project_stack ) ) {
+			return $g_project_override;
+		}
+
+		$g_project_override = array_pop( $this->project_stack );
+		config_flush_cache();
+
+		return $g_project_override;
+	}
+
+	/**
 	 * Execute the command.  This may throw a CommandException is execution is
 	 * interrupted. The command is expected to trigger events that are handled
 	 * by plugins as part of execution.
@@ -174,8 +226,31 @@ abstract class Command
 		# For now, all commands require user to be authenticated
 		auth_ensure_user_authenticated();
 
-		$this->validate();
-		return $this->process();
+		try {
+			$this->validate();
+			return $this->process();
+		} finally {
+			$this->project_pop_all();
+		}
+	}
+
+	/**
+	 * Pops all projects pushed by project_push_current(), restoring the
+	 * project override from before the first push, and flushes the config
+	 * cache. Does nothing if nothing was pushed.
+	 *
+	 * @return void
+	 */
+	private function project_pop_all() {
+		global $g_project_override;
+
+		if( empty( $this->project_stack ) ) {
+			return;
+		}
+
+		$g_project_override = $this->project_stack[0];
+		$this->project_stack = [];
+		config_flush_cache();
 	}
 
 	/**
