@@ -27,9 +27,9 @@ require_once( $t_soap_dir . 'mc_api.php' );
  */
 class ConfigsSetCommand extends Command {
 	/**
-	 * Array of option names
+	 * Array of config option names.
 	 */
-	private $options;
+	private $configs;
 
 	/**
 	 * The project id to retrieve options for, or ALL_PROJECTS.
@@ -146,7 +146,7 @@ class ConfigsSetCommand extends Command {
 			}
 
 			$t_config['value'] = $t_value;
-			$this->options[] = $t_config;
+			$this->configs[] = $t_config;
 		}
 
 		# This mode is only for web UI, and it will always have a single config option
@@ -155,7 +155,7 @@ class ConfigsSetCommand extends Command {
 			$t_original_user_id = (int)$this->option( 'original_user_id', '' );
 			$t_original_project_id = (int)$this->option( 'original_project_id', '' );
 
-			if( count( $this->options ) != 1 ||
+			if( count( $this->configs ) != 1 ||
 				is_blank( $t_original_option ) ||
 				is_blank( $t_original_user_id ) ||
 				is_blank( $t_original_project_id ) ) {
@@ -179,7 +179,7 @@ class ConfigsSetCommand extends Command {
 			$t_original_user_id = (int)$this->option( 'original_user_id' );
 			$t_original_project_id = (int)$this->option( 'original_project_id' );
 
-			$t_option = $this->options[0];
+			$t_option = $this->configs[0];
 
 			# EDIT action doesn't keep original if key values are different.
 			if ( $t_original_option !== $t_option['option']
@@ -189,7 +189,7 @@ class ConfigsSetCommand extends Command {
 			}
 		}
 
-		foreach( $this->options as $t_option ) {
+		foreach( $this->configs as $t_option ) {
 			if( is_null( $t_option['value'] ) ) {
 				config_delete( $t_option['option'], $this->user_id, $this->project_id );
 			} else {
