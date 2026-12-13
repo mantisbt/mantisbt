@@ -57,7 +57,7 @@ abstract class Command
 	 *
 	 * @var array
 	 */
-	private $project_stack = [];
+	private $project_overrides_stack = [];
 
 	/**
 	 * Command constructor taking in all required data to execute the command.
@@ -182,7 +182,7 @@ abstract class Command
 	 * @throws ServiceException If no project was pushed.
 	 */
 	protected function project_config_get( $p_config ) {
-		if( empty( $this->project_stack ) ) {
+		if( empty( $this->project_overrides_stack ) ) {
 			throw new ServiceException(
 				"No project pushed to get config '$p_config'",
 				ERROR_GENERIC );
@@ -205,7 +205,7 @@ abstract class Command
 	 */
 	protected function project_push_current( $p_project_id ) {
 		$t_previous = project_override( $p_project_id );
-		$this->project_stack[] = $t_previous;
+		$this->project_overrides_stack[] = $t_previous;
 
 		return $t_previous;
 	}
@@ -219,11 +219,11 @@ abstract class Command
 	 *                  nothing was pushed; null if no override is set.
 	 */
 	protected function project_pop_current() {
-		if( empty( $this->project_stack ) ) {
+		if( empty( $this->project_overrides_stack ) ) {
 			return project_override_get();
 		}
 
-		$t_project_id = array_pop( $this->project_stack );
+		$t_project_id = array_pop( $this->project_overrides_stack );
 		project_override( $t_project_id );
 
 		return $t_project_id;
@@ -317,12 +317,12 @@ abstract class Command
 	 * @return void
 	 */
 	private function project_pop_all() {
-		if( empty( $this->project_stack ) ) {
+		if( empty( $this->project_overrides_stack ) ) {
 			return;
 		}
 
-		project_override( $this->project_stack[0] );
-		$this->project_stack = [];
+		project_override( $this->project_overrides_stack[0] );
+		$this->project_overrides_stack = [];
 	}
 
 	/**
