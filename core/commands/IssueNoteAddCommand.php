@@ -133,6 +133,8 @@ class IssueNoteAddCommand extends Command {
 		$t_issue_id = helper_parse_issue_id( $this->query( 'issue_id' ) );
 
 		$this->issue = bug_get( $t_issue_id, true );
+		$this->project_push_current( $this->issue->project_id );
+
 		if( bug_is_readonly( $t_issue_id ) ) {
 			throw new ClientException(
 				sprintf( "Issue '%d' is read-only.", $t_issue_id ),
@@ -174,20 +176,22 @@ class IssueNoteAddCommand extends Command {
 		if( $this->reporterId != $this->user_id ) {
 			# Make sure that active user has access level required to specify a different reporter.
 			# This feature is only available in the API and not Web UI.
-			$t_specify_reporter_access_level = config_get( 'webservice_specify_reporter_on_add_access_level_threshold' );
+			$t_specify_reporter_access_level = $this->project_config_get( 'webservice_specify_reporter_on_add_access_level_threshold' );
 			if( !access_has_bug_level( $t_specify_reporter_access_level, $t_issue_id ) ) {
 				throw new ClientException( 'Access denied to override reporter', ERROR_ACCESS_DENIED );
 			}
 		}
 
 		# Can reporter add notes?
-		if( !access_has_bug_level( config_get( 'add_bugnote_threshold' ), $t_issue_id, $this->reporterId ) ) {
+		$t_add_bugnote_threshold = $this->project_config_get( 'add_bugnote_threshold' );
+		if( !access_has_bug_level( $t_add_bugnote_threshold, $t_issue_id, $this->reporterId ) ) {
 			throw new ClientException( "Reporter can't add notes", ERROR_ACCESS_DENIED );
 		}
 
 		# Can reporter add private notes?
 		if( $this->private ) {
-			if( !access_has_bug_level( config_get( 'set_view_status_threshold' ), $t_issue_id, $this->reporterId ) ) {
+			$t_set_view_status_threshold = $this->project_config_get( 'set_view_status_threshold' );
+			if( !access_has_bug_level( $t_set_view_status_threshold, $t_issue_id, $this->reporterId ) ) {
 				throw new ClientException( "Reporter can't add private notes", ERROR_ACCESS_DENIED );
 			}
 		}
@@ -219,7 +223,8 @@ class IssueNoteAddCommand extends Command {
 				throw new ClientException( 'time tracking disabled', ERROR_ACCESS_DENIED );
 			}
 
-			if ( !access_has_bug_level( config_get( 'time_tracking_edit_threshold' ), $t_issue_id, $this->reporterId ) ) {
+			$t_time_tracking_edit_threshold = $this->project_config_get( 'time_tracking_edit_threshold' );
+			if ( !access_has_bug_level( $t_time_tracking_edit_threshold, $t_issue_id, $this->reporterId ) ) {
 				throw new ClientException( 'access denied for time tracking', ERROR_ACCESS_DENIED );
 			}
 		}
@@ -231,14 +236,6 @@ class IssueNoteAddCommand extends Command {
 	 * @return array Command response
 	 */
 	protected function process() {
-		if( $this->issue->project_id != helper_get_current_project() ) {
-			# in case the current project is not the same project of the bug we are
-			# viewing, override the current project. This to avoid problems with
-			# categories and handlers lists etc.
-			global $g_project_override;
-			$g_project_override = $this->issue->project_id;
-		}
-
 		# Allow plugins to intercept for moderation
 		# If any plugin returns true, it has queued the note for moderation
 		if( !$this->option( 'skip_moderation', false ) ) {

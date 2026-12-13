@@ -276,6 +276,9 @@ form_security_purge( 'bug_report' );
 
 # Check if issue was sent for moderation
 if( isset( $t_result['moderated'] ) && $t_result['moderated'] ) {
+	# Show the page in the context of the project the issue was reported to
+	project_override( $t_project_id );
+
 	# Show success page for moderation
 	layout_page_header();
 	layout_page_begin();

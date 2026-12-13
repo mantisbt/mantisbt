@@ -121,8 +121,6 @@ function mc_project_get_issues_for_user( $p_username, $p_password, $p_project_id
  * @return array|RestFault|SoapFault
  */
 function mc_project_get_issues( $p_username, $p_password, $p_project_id, $p_page_number, $p_per_page ) {
-	global $g_project_override;
-
 	$t_user_id = mci_check_login( $p_username, $p_password );
 	if( $t_user_id === false ) {
 		return mci_fault_login_failed();
@@ -140,7 +138,7 @@ function mc_project_get_issues( $p_username, $p_password, $p_project_id, $p_page
 	$t_orig_page_number = max( $p_page_number, 1 );
 	$t_page_count = 0;
 	$t_bug_count = 0;
-	$g_project_override = $p_project_id;
+	project_override( $p_project_id );
 
 	$t_rows = filter_get_bug_rows( $p_page_number, $p_per_page, $t_page_count, $t_bug_count, null, $p_project_id );
 
@@ -224,8 +222,6 @@ function mci_project_get_row( $p_project_id, $p_user_id, $p_lang ) {
  * @return RestFault|SoapFault|true True if caller can proceed
  */
 function mci_project_initial_checks( $p_username, $p_password, $p_project_id, $p_readonly ) {
-	global $g_project_override;
-
 	$t_user_id = mci_check_login( $p_username, $p_password );
 	if( $t_user_id === false ) {
 		return mci_fault_access_denied();
@@ -235,7 +231,7 @@ function mci_project_initial_checks( $p_username, $p_password, $p_project_id, $p
 		return ApiObjectFactory::faultNotFound( 'Project \'' . $p_project_id . '\' does not exist.' );
 	}
 
-	$g_project_override = $p_project_id;
+	project_override( $p_project_id );
 
 	if( $p_readonly ) {
 		if( !mci_has_readonly_access( $t_user_id, $p_project_id ) ) {
@@ -728,13 +724,11 @@ function mci_project_custom_fields_validate( $p_project_id, &$p_custom_fields ) 
  * @return array|RestFault|SoapFault  representing a CustomFieldDefinitionDataArray structure.
  */
 function mci_project_get_custom_fields( $p_project_id ) {
-	global $g_project_override;
-
 	if( !project_exists( $p_project_id ) ) {
 		return ApiObjectFactory::faultNotFound( "Project '$p_project_id' does not exist." );
 	}
 
-	$g_project_override = $p_project_id;
+	project_override( $p_project_id );
 
 	$t_result = array();
 	$t_related_custom_field_ids = custom_field_get_linked_ids( $p_project_id );
@@ -890,15 +884,13 @@ function mci_project_categories( $p_project_id ) {
  * @return array|RestFault|SoapFault Array representing a ProjectAttachmentDataArray structure.
  */
 function mc_project_get_attachments( $p_username, $p_password, $p_project_id ) {
-	global $g_project_override;
-
 	$t_user_id = mci_check_login( $p_username, $p_password );
 	if( $t_user_id === false ) {
 		return mci_fault_login_failed();
 	}
 
 	$p_project_id = (int)$p_project_id;
-	$g_project_override = $p_project_id;
+	project_override( $p_project_id );
 
 	# Check if project documentation feature is enabled.
 	if( OFF == config_get( 'enable_project_documentation' ) || !file_is_uploading_enabled() ) {
@@ -983,8 +975,6 @@ function mc_project_get_attachments( $p_username, $p_password, $p_project_id ) {
  * @return array|RestFault|SoapFault
  */
 function mc_project_get_all_subprojects( $p_username, $p_password, $p_project_id ) {
-	global $g_project_override;
-
 	$t_user_id = mci_check_login( $p_username, $p_password );
 
 	if( $t_user_id === false ) {
@@ -995,7 +985,7 @@ function mc_project_get_all_subprojects( $p_username, $p_password, $p_project_id
 		return ApiObjectFactory::faultNotFound( 'Project \'' . $p_project_id . '\' does not exist.' );
 	}
 
-	$g_project_override = $p_project_id;
+	project_override( $p_project_id );
 
 	if( !mci_has_readonly_access( $t_user_id, $p_project_id ) ) {
 		return mci_fault_access_denied( $t_user_id );
@@ -1202,8 +1192,6 @@ function mc_project_delete( $p_username, $p_password, $p_project_id ) {
  * @return array|RestFault|SoapFault
  */
 function mc_project_get_issue_headers( $p_username, $p_password, $p_project_id, $p_page_number, $p_per_page ) {
-	global $g_project_override;
-
 	$t_user_id = mci_check_login( $p_username, $p_password );
 	if( $t_user_id === false ) {
 		return mci_fault_login_failed();
@@ -1212,7 +1200,7 @@ function mc_project_get_issue_headers( $p_username, $p_password, $p_project_id, 
 		return ApiObjectFactory::faultNotFound( 'Project \'' . $p_project_id . '\' does not exist.' );
 	}
 
-	$g_project_override = $p_project_id;
+	project_override( $p_project_id );
 
 	if( !mci_has_readonly_access( $t_user_id, $p_project_id ) ) {
 		return mci_fault_access_denied( $t_user_id );

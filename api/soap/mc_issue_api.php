@@ -83,9 +83,16 @@ function mc_issue_get( $p_username, $p_password, $p_issue_id, $p_fields = null )
 
 	log_event( LOG_WEBSERVICE, 'getting details for issue \'' . $p_issue_id . '\'' );
 
-	$t_bug = bug_get( $p_issue_id, true );
-	$t_issue_data = mci_issue_data_as_array( $t_bug, $t_user_id, $t_lang, $p_fields );
-	return $t_issue_data;
+	# Build the issue data in the context of the issue's project, then restore
+	# the project override for the caller.
+	$t_prev_project_override = project_override( $t_project_id );
+
+	try {
+		$t_bug = bug_get( $p_issue_id, true );
+		return mci_issue_data_as_array( $t_bug, $t_user_id, $t_lang, $p_fields );
+	} finally {
+		project_override( $t_prev_project_override );
+	}
 }
 
 /**
@@ -335,8 +342,6 @@ function mci_issue_get_history( $p_issue_id, $p_user_id, $p_lang ) {
 * @return array that represents a HistoryDataArray structure
 */
 function mc_issue_get_history( $p_username, $p_password, $p_issue_id ) {
-	global $g_project_override;
-
 	$t_user_id = mci_check_login( $p_username, $p_password );
 	if( $t_user_id === false ) {
 		return mci_fault_login_failed();
@@ -350,7 +355,7 @@ function mc_issue_get_history( $p_username, $p_password, $p_issue_id ) {
 	if( !mci_has_readonly_access( $t_user_id, $t_project_id ) ) {
 		return mci_fault_access_denied( $t_user_id );
 	}
-	$g_project_override = $t_project_id;
+	project_override( $t_project_id );
 
 	if( !access_has_bug_level( config_get( 'view_bug_threshold', null, null, $t_project_id ), $p_issue_id, $t_user_id ) ) {
 		return mci_fault_access_denied( $t_user_id );
@@ -775,8 +780,6 @@ function mci_issue_set_monitors( $p_issue_id, $p_requesting_user_id, array $p_mo
  * @return integer The biggest used issue id.
  */
 function mc_issue_get_biggest_id( $p_username, $p_password, $p_project_id ) {
-	global $g_project_override;
-
 	$t_user_id = mci_check_login( $p_username, $p_password );
 	if( $t_user_id === false ) {
 		return mci_fault_login_failed();
@@ -831,7 +834,7 @@ function mc_issue_get_biggest_id( $p_username, $p_password, $p_project_id ) {
 	if( $t_project_id == -1 ) {
 		$t_project_id = helper_get_current_project();
 	}
-	$g_project_override = $t_project_id;
+	project_override( $t_project_id );
 
 	if( ( $t_project_id > 0 ) && !project_exists( $t_project_id ) ) {
 		return ApiObjectFactory::faultNotFound( 'Project \'' . $t_project_id . '\' does not exist.' );
@@ -858,8 +861,6 @@ function mc_issue_get_biggest_id( $p_username, $p_password, $p_project_id ) {
  * @return integer The id of the issue with the given summary, 0 if there is no such issue.
  */
 function mc_issue_get_id_from_summary( $p_username, $p_password, $p_summary ) {
-	global $g_project_override;
-
 	$t_user_id = mci_check_login( $p_username, $p_password );
 	if( $t_user_id === false ) {
 		return mci_fault_login_failed();
@@ -875,7 +876,7 @@ function mc_issue_get_id_from_summary( $p_username, $p_password, $p_summary ) {
 		while( ( $t_row = db_fetch_array( $t_result ) ) !== false ) {
 			$t_issue_id = (int)$t_row['id'];
 			$t_project_id = bug_get_field( $t_issue_id, 'project_id' );
-			$g_project_override = $t_project_id;
+			project_override( $t_project_id );
 
 			if( mci_has_readonly_access( $t_user_id, $t_project_id ) &&
 				access_has_bug_level( config_get( 'view_bug_threshold', null, null, $t_project_id ), $t_issue_id, $t_user_id ) ) {
@@ -967,8 +968,6 @@ function mc_issue_add( $p_username, $p_password, $p_issue ) {
  * @throws ClientException
  */
 function mc_issue_update( $p_username, $p_password, $p_issue_id, stdClass $p_issue ) {
-	global $g_project_override;
-
 	$t_user_id = mci_check_login( $p_username, $p_password );
 	if( $t_user_id === false ) {
 		return mci_fault_login_failed();
@@ -989,7 +988,7 @@ function mc_issue_update( $p_username, $p_password, $p_issue_id, stdClass $p_iss
 		return mci_fault_access_denied( $t_user_id );
 	}
 
-	$g_project_override = $t_project_id; # ensure that helper_get_current_project() calls resolve to this project id
+	project_override( $t_project_id ); # ensure that helper_get_current_project() calls resolve to this project id
 
 	$p_issue = ApiObjectFactory::objectToArray( $p_issue );
 
@@ -1294,8 +1293,6 @@ function mc_issue_update( $p_username, $p_password, $p_issue_id, stdClass $p_iss
  * @return mixed
  */
 function mc_issue_set_tags ( $p_username, $p_password, $p_issue_id, array $p_tags ) {
-	global $g_project_override;
-
 	$t_user_id = mci_check_login( $p_username, $p_password );
 	if( $t_user_id === false ) {
 		return mci_fault_login_failed();
@@ -1306,7 +1303,7 @@ function mc_issue_set_tags ( $p_username, $p_password, $p_issue_id, array $p_tag
 	}
 
 	$t_project_id = bug_get_field( $p_issue_id, 'project_id' );
-	$g_project_override = $t_project_id;
+	project_override( $t_project_id );
 
 	if( !mci_has_readwrite_access( $t_user_id, $t_project_id ) ) {
 		return mci_fault_access_denied( $t_user_id );
@@ -1422,8 +1419,7 @@ function mc_issue_note_add( $p_username, $p_password, $p_issue_id, stdClass $p_n
 		return ApiObjectFactory::faultBadRequest( 'Issue note text must not be blank.' );
 	}
 
-	global $g_project_override;
-	$g_project_override = $t_project_id;
+	project_override( $t_project_id );
 
 	if( !access_has_bug_level( config_get( 'add_bugnote_threshold' ), $p_issue_id, $t_user_id ) ) {
 		return mci_fault_access_denied( $t_user_id, 'You do not have access rights to add notes to this issue' );
@@ -1514,8 +1510,6 @@ function mc_issue_note_delete( $p_username, $p_password, $p_issue_note_id ) {
  * @return true on success, false on failure
  */
 function mc_issue_note_update( $p_username, $p_password, stdClass $p_note ) {
-	global $g_project_override;
-
 	$t_user_id = mci_check_login( $p_username, $p_password );
 
 	if( $t_user_id === false ) {
@@ -1540,7 +1534,7 @@ function mc_issue_note_update( $p_username, $p_password, stdClass $p_note ) {
 
 	$t_issue_id = bugnote_get_field( $t_issue_note_id, 'bug_id' );
 	$t_project_id = bug_get_field( $t_issue_id, 'project_id' );
-	$g_project_override = $t_project_id;
+	project_override( $t_project_id );
 
 	if( !mci_has_readwrite_access( $t_user_id, $t_project_id ) ) {
 		return mci_fault_access_denied( $t_user_id );
@@ -1587,7 +1581,6 @@ function mc_issue_note_update( $p_username, $p_password, stdClass $p_note ) {
  * @return integer The id of the added relationship.
  */
 function mc_issue_relationship_add( $p_username, $p_password, $p_issue_id, stdClass $p_relationship ) {
-	global $g_project_override;
 	$t_user_id = mci_check_login( $p_username, $p_password );
 
 	$p_relationship = ApiObjectFactory::objectToArray( $p_relationship );
@@ -1600,7 +1593,7 @@ function mc_issue_relationship_add( $p_username, $p_password, $p_issue_id, stdCl
 	}
 
 	$t_project_id = bug_get_field( $p_issue_id, 'project_id' );
-	$g_project_override = $t_project_id;
+	project_override( $t_project_id );
 	if( !mci_has_readwrite_access( $t_user_id, $t_project_id ) ) {
 		return mci_fault_access_denied( $t_user_id );
 	}
@@ -1647,8 +1640,6 @@ function mc_issue_relationship_add( $p_username, $p_password, $p_issue_id, stdCl
  * @return boolean true: success, false: failure
  */
 function mc_issue_relationship_delete( $p_username, $p_password, $p_issue_id, $p_relationship_id ) {
-	global $g_project_override;
-
 	$t_user_id = mci_check_login( $p_username, $p_password );
 
 	if( $t_user_id === false ) {
@@ -1656,7 +1647,7 @@ function mc_issue_relationship_delete( $p_username, $p_password, $p_issue_id, $p
 	}
 
 	$t_project_id = bug_get_field( $p_issue_id, 'project_id' );
-	$g_project_override = $t_project_id;
+	project_override( $t_project_id );
 	if( !mci_has_readwrite_access( $t_user_id, $t_project_id ) ) {
 		return mci_fault_access_denied( $t_user_id );
 	}
@@ -1701,9 +1692,8 @@ function mc_issue_relationship_delete( $p_username, $p_password, $p_issue_id, $p
  * @return array The issue as an array
  */
 function mci_issue_data_as_array( BugData $p_issue_data, $p_user_id, $p_lang, $p_fields = null ) {
-	global $g_project_override;
 	$t_project_id = $p_issue_data->project_id;
-	$g_project_override = $t_project_id;
+	project_override( $t_project_id );
 
 	$t_id = (int)$p_issue_data->id;
 
@@ -2000,13 +1990,12 @@ function mci_issue_data_as_header_array( BugData $p_issue_data ) {
  * @return true if the user has access rights and the bug exists, otherwise return false
  */
 function mci_check_access_to_bug( $p_user_id, $p_bug_id ) {
-
     if( !bug_exists( $p_bug_id ) ) {
         return false;
     }
 
     $t_project_id = bug_get_field( $p_bug_id, 'project_id' );
-    $g_project_override = $t_project_id;
+    project_override( $t_project_id );
     if( !mci_has_readonly_access( $p_user_id, $t_project_id ) ) {
         return false;
     }

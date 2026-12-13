@@ -67,7 +67,10 @@ class VersionAddCommand extends Command {
 				array( $this->project_id ) );
 		}
 
-		if( !access_has_project_level( config_get( 'manage_project_threshold' ), $this->project_id ) ) {
+		$this->project_push_current( $this->project_id );
+
+		$t_access_level = $this->project_config_get( 'manage_project_threshold' );
+		if( !access_has_project_level( $t_access_level, $this->project_id ) ) {
 			throw new ClientException( 'Access denied to add versions', ERROR_ACCESS_DENIED );
 		}
 
@@ -90,11 +93,6 @@ class VersionAddCommand extends Command {
 	 * @return array Command response
 	 */
 	protected function process() {
-		global $g_project_override;
-
-		$t_prev_project_id = $g_project_override;
-		$g_project_override = $this->project_id;
-
 		$t_name = trim( $this->payload( 'name' ) );
 		$t_description = trim( $this->payload( 'description', '' ) );
 		$t_released = $this->payload( 'released', false );
@@ -109,10 +107,6 @@ class VersionAddCommand extends Command {
 			$t_obsolete );
 
 		$t_version = version_get( $t_version_id );
-		$t_result = array( 'version' => VersionGetCommand::VersionToArray( $t_version ) );
-
-		$g_project_override = $t_prev_project_id;
-
-		return $t_result;
+		return array( 'version' => VersionGetCommand::VersionToArray( $t_version ) );
 	}
 }

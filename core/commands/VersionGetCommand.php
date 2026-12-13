@@ -70,6 +70,8 @@ class VersionGetCommand extends Command {
 				array( $this->project_id ) );
 		}
 
+		$this->project_push_current( $this->project_id );
+
 		if( !access_has_project_level( VIEWER, $this->project_id ) ) {
 			throw new ClientException( 'Access denied to get versions', ERROR_ACCESS_DENIED );
 		}
@@ -93,11 +95,6 @@ class VersionGetCommand extends Command {
 	 * @return array Command response
 	 */
 	protected function process() {
-		global $g_project_override;
-
-		$t_prev_project_id = $g_project_override;
-		$g_project_override = $this->project_id;
-
 		if( is_null( $this->version_id ) ) {
 			$t_versions = version_get_all_rows(
 				$this->project_id,
@@ -117,13 +114,9 @@ class VersionGetCommand extends Command {
 			}
 		}
 
-		$g_project_override = $t_prev_project_id;
-
-		$t_result = array(
+		return array(
 			'versions' => $t_versions
 		);
-
-		return $t_result;
 	}
 
 	/**

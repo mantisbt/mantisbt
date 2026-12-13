@@ -74,6 +74,8 @@ class ProjectHierarchyAddCommand extends Command {
 				array( $this->project_id ) );
 		}
 
+		$this->project_push_current( $this->project_id );
+
 		$this->subproject_id = mci_get_project_id( $this->payload( 'project' ), false );
 		if ( !isset( $this->subproject_id ) ) {
 			$t_subproject = $this->payload( 'project' );
@@ -95,8 +97,10 @@ class ProjectHierarchyAddCommand extends Command {
 				ERROR_PROJECT_RECURSIVE_HIERARCHY );
 		}
 
-		if( !access_has_project_level( config_get( 'manage_project_threshold' ), $this->project_id ) ||
-			!access_has_project_level( config_get( 'manage_project_threshold' ), $this->subproject_id ) ) {
+		$t_project_access_level = $this->project_config_get( 'manage_project_threshold' );
+		$t_subproject_access_level = config_get( 'manage_project_threshold', null, NO_USER, $this->subproject_id );
+		if( !access_has_project_level( $t_project_access_level, $this->project_id ) ||
+			!access_has_project_level( $t_subproject_access_level, $this->subproject_id ) ) {
 			throw new ClientException(
 				'Access denied to add subprojects',
 				ERROR_ACCESS_DENIED );
@@ -122,14 +126,6 @@ class ProjectHierarchyAddCommand extends Command {
 	 * @return array Command response
 	 */
 	protected function process() {
-		if( $this->project_id != helper_get_current_project() ) {
-			# in case the current project is not the same project of the bug we are
-			# viewing, override the current project. This to avoid problems with
-			# categories and handlers lists etc.
-			global $g_project_override;
-			$g_project_override = $this->project_id;
-		}
-
 		project_hierarchy_add( $this->subproject_id, $this->project_id,
 			$this->payload( 'inherit_parent', true ) );
 

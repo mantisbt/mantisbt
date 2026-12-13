@@ -68,11 +68,9 @@ class VersionDeleteCommand extends Command {
 				array( $this->project_id ) );
 		}
 
-		$t_access_level = config_get(
-			'manage_project_threshold',
-			/* default */ null,
-			/* user */ null,
-			$this->project_id );
+		$this->project_push_current( $this->project_id );
+
+		$t_access_level = $this->project_config_get( 'manage_project_threshold' );
 		if( !access_has_project_level( $t_access_level, $this->project_id ) ) {
 			throw new ClientException( 'Access denied to delete version', ERROR_ACCESS_DENIED );
 		}
@@ -95,17 +93,10 @@ class VersionDeleteCommand extends Command {
 	 * @return array Command response
 	 */
 	protected function process() {
-		global $g_project_override;
-
-		$t_prev_project_id = $g_project_override;
-		$g_project_override = $this->project_id;
-
 		# The remove API triggers the EVENT_VERSION_DELETE event
 		# will leave it there so that it is triggered when a project
 		# is deleted, and it deletes all versions.
 		version_remove( $this->version_id, '' );
-
-		$g_project_override = $t_prev_project_id;
 		return [];
 	}
 }

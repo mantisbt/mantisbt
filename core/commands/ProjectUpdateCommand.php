@@ -132,11 +132,10 @@ class ProjectUpdateCommand extends Command {
 				array( $this->id ) );
 		}
 
-		global $g_project_override;
-		$g_project_override = $this->id;
+		$this->project_push_current( $this->id );
 
-		$t_user_id = auth_get_current_user_id();
-		if( !access_has_project_level( config_get( 'manage_project_threshold', null, $t_user_id, $this->id ) ) ) {
+		$t_manage_project_threshold = $this->project_config_get( 'manage_project_threshold' );
+		if( !access_has_project_level( $t_manage_project_threshold, $this->id ) ) {
 			throw new ClientException(
 				'Access denied to update project',
 				ERROR_ACCESS_DENIED );

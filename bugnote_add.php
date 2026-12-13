@@ -34,6 +34,7 @@ require_api( 'file_api.php' );
 require_api( 'form_api.php' );
 require_api( 'gpc_api.php' );
 require_api( 'print_api.php' );
+require_api( 'project_api.php' );
 
 # If we're processing an AJAX call from Dropzone, prevent output of HTML
 # in the content if errors occur, we just want a plain-text error message.
@@ -73,6 +74,9 @@ form_security_purge( 'bugnote_add' );
 
 # Check if note was sent for moderation
 if( isset( $t_result['moderated'] ) && $t_result['moderated'] ) {
+	# Show the page in the context of the issue's project
+	project_override( bug_get_field( $f_bug_id, 'project_id' ) );
+
 	# Show success page for moderation
 	layout_page_header();
 	layout_page_begin();

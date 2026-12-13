@@ -96,6 +96,8 @@ class IssueFileAddCommand extends Command
 		$t_issue_id = helper_parse_issue_id( $this->query( 'issue_id' ) );
 
 		$this->issue = bug_get( $t_issue_id, true );
+		$this->project_push_current( $this->issue->project_id );
+
 		if( bug_is_readonly( $t_issue_id ) ) {
 			throw new ClientException(
 				sprintf( "Issue '%d' is read-only.", $t_issue_id ),
@@ -131,7 +133,7 @@ class IssueFileAddCommand extends Command
 		if( $this->reporterId != $this->user_id ) {
 			# Make sure that active user has access level required to specify a different reporter.
 			# This feature is only available in the API and not Web UI.
-			$t_specify_reporter_access_level = config_get( 'webservice_specify_reporter_on_add_access_level_threshold' );
+			$t_specify_reporter_access_level = $this->project_config_get( 'webservice_specify_reporter_on_add_access_level_threshold' );
 			if( !access_has_bug_level( $t_specify_reporter_access_level, $t_issue_id ) ) {
 				throw new ClientException( 'Access denied to override reporter', ERROR_ACCESS_DENIED );
 			}
@@ -155,14 +157,6 @@ class IssueFileAddCommand extends Command
 	 * @throws ServiceException
 	 */
 	protected function process() {
-		if( $this->issue->project_id != helper_get_current_project() ) {
-			# in case the current project is not the same project of the bug we are
-			# viewing, override the current project. This to avoid problems with
-			# categories and handlers lists etc.
-			global $g_project_override;
-			$g_project_override = $this->issue->project_id;
-		}
-
 		# Handle the file upload
 		file_attach_files( $this->issue->id, $this->files );
 

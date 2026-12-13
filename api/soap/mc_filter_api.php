@@ -203,8 +203,7 @@ function mc_filter_get_issues( $p_username, $p_password, $p_project_id, $p_filte
 	}
 
 	# TODO: we should have a better way to do this.
-	global $g_project_override;
-	$g_project_override = $p_project_id;	
+	project_override( $p_project_id );
 
 	$t_orig_page_number = $p_page_number < 1 ? 1 : $p_page_number;
 	$t_page_count = 0;

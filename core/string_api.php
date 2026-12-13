@@ -47,6 +47,7 @@ require_api( 'email_api.php' );
 require_api( 'event_api.php' );
 require_api( 'helper_api.php' );
 require_api( 'lang_api.php' );
+require_api( 'project_api.php' );
 require_api( 'user_api.php' );
 require_api( 'utility_api.php' );
 
@@ -437,7 +438,6 @@ function string_process_bugnote_link( $p_string, $p_include_anchor = true, $p_de
 		if( $p_include_anchor ) {
 			$s_bugnote_link_callback[$p_include_anchor][$p_detail_info][$p_fqdn] =
 				function( $p_array ) use( $p_detail_info, $p_fqdn ) {
-					global $g_project_override;
 					$c_bugnote_id = (int)$p_array[2];
 					if( bugnote_exists( $c_bugnote_id ) ) {
 						$t_bug_id = bugnote_get_field( $c_bugnote_id, 'bug_id' );
@@ -445,7 +445,7 @@ function string_process_bugnote_link( $p_string, $p_include_anchor = true, $p_de
 							$t_project_id = bug_get_field( $t_bug_id, 'project_id' );
 							$t_user_id = auth_get_current_user_id();
 
-							$g_project_override = $t_project_id;
+							$t_prev_project_id = project_override( $t_project_id );
 
 							$t_can_view_issue = access_has_bug_level( config_get( 'view_bug_threshold' ), $t_bug_id, $t_user_id );
 							if( $t_can_view_issue ) {
@@ -457,7 +457,7 @@ function string_process_bugnote_link( $p_string, $p_include_anchor = true, $p_de
 									|| bugnote_get_field( $c_bugnote_id, 'view_state' ) == VS_PUBLIC;
 
 								if( $t_can_view_note ) {
-									$g_project_override = null;
+									project_override( $t_prev_project_id );
 									return $p_array[1] .
 										string_get_bugnote_view_link(
 											$t_bug_id,
@@ -468,7 +468,7 @@ function string_process_bugnote_link( $p_string, $p_include_anchor = true, $p_de
 								}
 							}
 
-							$g_project_override = null;
+							project_override( $t_prev_project_id );
 						}
 					}
 					return $p_array[0];

@@ -112,6 +112,8 @@ class ProjectUsersGetCommand extends Command {
 				array( $this->project_id ) );
 		}
 
+		$this->project_push_current( $this->project_id );
+
 		# If user doesn't have access to project, return project doesn't exist
 		if( !access_has_project_level( VIEWER, $this->project_id, $this->user_id ) ) {
 			throw new ClientException(
@@ -131,9 +133,6 @@ class ProjectUsersGetCommand extends Command {
 	 * @return array Command response
 	 */
 	protected function process() {
-		global $g_project_override;
-		$g_project_override = $this->project_id;
-
 		$t_users = project_get_all_user_rows(
 			$this->project_id,
 			$this->access_level,

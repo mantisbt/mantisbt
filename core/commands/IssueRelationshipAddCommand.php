@@ -96,8 +96,9 @@ class IssueRelationshipAddCommand extends Command {
 		$t_target_issue_id = helper_parse_issue_id( $t_target_issue_ref['id'], 'target_issue_id' );
 
 		$this->sourceIssue = bug_get( $t_source_issue_id, true );
+		$this->project_push_current( $this->sourceIssue->project_id );
 
-		$t_update_threshold = config_get( 'update_bug_threshold', null, null, $this->sourceIssue->project_id );
+		$t_update_threshold = $this->project_config_get( 'update_bug_threshold' );
 
 		# Ensure user has access to update the source issue
 		if( !access_has_bug_level( $t_update_threshold, $t_source_issue_id ) ) {
@@ -144,14 +145,6 @@ class IssueRelationshipAddCommand extends Command {
 	 * @return array Command response
 	 */
 	protected function process() {
-		if( $this->sourceIssue->project_id != helper_get_current_project() ) {
-			# in case the current project is not the same project of the bug we are
-			# viewing, override the current project. This to avoid problems with
-			# categories and handlers lists etc.
-			global $g_project_override;
-			$g_project_override = $this->sourceIssue->project_id;
-		}
-
 		# Create or update the relationship
 		$t_relationship_id = relationship_upsert( $this->sourceIssue->id, $this->targetIssue->id, $this->typeId );
 

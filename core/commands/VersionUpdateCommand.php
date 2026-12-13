@@ -67,13 +67,11 @@ class VersionUpdateCommand extends Command {
 				array( $this->project_id ) );
 		}
 
-		$t_access_level = config_get(
-			'manage_project_threshold',
-			/* default */ null,
-			/* user */ null,
-			$this->project_id );
+		$this->project_push_current( $this->project_id );
+
+		$t_access_level = $this->project_config_get( 'manage_project_threshold' );
 		if( !access_has_project_level( $t_access_level, $this->project_id ) ) {
-			throw new ClientException( 'Access denied to delete version', ERROR_ACCESS_DENIED );
+			throw new ClientException( 'Access denied to update version', ERROR_ACCESS_DENIED );
 		}
 
 		$this->version_id = helper_parse_id( $this->query( 'version_id' ), 'version_id' );
@@ -97,11 +95,6 @@ class VersionUpdateCommand extends Command {
 	 * @return array Command response
 	 */
 	protected function process() {
-		global $g_project_override;
-
-		$t_prev_project_id = $g_project_override;
-		$g_project_override = $this->project_id;
-
 		if( !version_exists( $this->version_id ) ) {
 			throw new ClientException(
 				"Version with id '$this->version_id' not found",
@@ -111,8 +104,8 @@ class VersionUpdateCommand extends Command {
 
 		$t_version = version_get( $this->version_id );
 
-		$t_name = $this->payload( 'name' );
-		if( !is_null( $t_name ) ) {
+		if( $this->payload_key_exists( 'name' ) ) {
+			$t_name = $this->payload( 'name' );
 			if( is_blank( $t_name ) ) {
 				throw new ClientException(
 					"Version name can't be empty",
@@ -163,10 +156,6 @@ class VersionUpdateCommand extends Command {
 		event_signal( 'EVENT_MANAGE_VERSION_UPDATE', array( $this->version_id ) );
 
 		$t_version = version_get( $this->version_id );
-		$t_result = array( 'version' => VersionGetCommand::VersionToArray( $t_version ) );
-
-		$g_project_override = $t_prev_project_id;
-
-		return $t_result;
+		return array( 'version' => VersionGetCommand::VersionToArray( $t_version ) );
 	}
 }

@@ -56,10 +56,10 @@ class IssueDeleteCommand extends Command {
 			);
 		}
 
-		global $g_project_override;
-		$g_project_override = bug_get_field( $this->id, 'project_id' );
+		$this->project_push_current( bug_get_field( $this->id, 'project_id' ) );
 
-		if( !access_has_bug_level( config_get( 'delete_bug_threshold' ), $this->id ) ) {
+		$t_delete_bug_threshold = $this->project_config_get( 'delete_bug_threshold' );
+		if( !access_has_bug_level( $t_delete_bug_threshold, $this->id ) ) {
 			throw new ClientException(
 				sprintf( 'Access denied to delete issue %d', $this->id ),
 				ERROR_ACCESS_DENIED

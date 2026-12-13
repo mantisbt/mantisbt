@@ -46,19 +46,22 @@ class ProjectDeleteCommand extends Command {
 	 * @throws ClientException
 	 */
 	function validate() {
-		$t_user_id = auth_get_current_user_id();
-		if( !access_has_project_level( config_get( 'delete_project_threshold', null, $t_user_id, $this->id ) ) ) {
-			throw new ClientException(
-				'Access denied to delete project',
-				ERROR_ACCESS_DENIED );
-		}
-
 		$this->id = helper_parse_id( $this->query( 'id' ), 'project_id' );
 		if( !project_exists( $this->id ) ) {
 			throw new ClientException(
 				"Project '$this->id' not found",
 				ERROR_PROJECT_NOT_FOUND,
 				array( $this->id ) );
+		}
+
+		# The project is pushed in process(), not here, since the web UI calls
+		# validate() directly before showing a confirmation page.
+		$t_user_id = auth_get_current_user_id();
+		$t_delete_project_threshold = config_get( 'delete_project_threshold', null, $t_user_id, $this->id );
+		if( !access_has_project_level( $t_delete_project_threshold, $this->id ) ) {
+			throw new ClientException(
+				'Access denied to delete project',
+				ERROR_ACCESS_DENIED );
 		}
 	}
 
@@ -68,8 +71,7 @@ class ProjectDeleteCommand extends Command {
 	 * @return array Command response
 	 */
 	protected function process() {
-		global $g_project_override;
-		$g_project_override = $this->id;
+		$this->project_push_current( $this->id );
 
 		event_signal( 'EVENT_MANAGE_PROJECT_DELETE', array( $this->id ) );
 

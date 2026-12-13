@@ -61,6 +61,7 @@ class MonitorAddCommand extends Command {
 		$t_issue_id = helper_parse_issue_id( $this->query( 'issue_id' ) );
 
 		$this->projectId = bug_get_field( $t_issue_id, 'project_id' );
+		$this->project_push_current( $this->projectId );
 		$t_logged_in_user = auth_get_current_user_id();
 
 		$t_users = $this->payload( 'users', array( array( 'id' => $t_logged_in_user ) ) );
@@ -82,7 +83,7 @@ class MonitorAddCommand extends Command {
 				throw new ClientException( "anonymous account can't monitor issues", ERROR_PROTECTED_ACCOUNT );
 			}
 
-			$t_monitor_bug = config_get( 'monitor_bug_threshold', null, null, $this->projectId );
+			$t_monitor_bug = $this->project_config_get( 'monitor_bug_threshold' );
 
 			if( $t_logged_in_user == $t_user_id ) {
 				if( !access_has_bug_level( $t_monitor_bug, $t_issue_id, $t_user_id ) ) {
@@ -93,11 +94,7 @@ class MonitorAddCommand extends Command {
 					throw new ClientException( 'access denied', ERROR_MONITOR_ACCESS_TOO_LOW );
 				}
 
-				$t_monitor_add_others = config_get(
-					'monitor_add_others_bug_threshold',
-					/* default */ null,
-					/* user */ null,
-					$this->projectId );
+				$t_monitor_add_others = $this->project_config_get( 'monitor_add_others_bug_threshold' );
 				if( !access_has_bug_level( $t_monitor_add_others, $t_issue_id, $t_logged_in_user ) ) {
 					throw new ClientException( 'access denied', ERROR_ACCESS_DENIED );
 				}
@@ -113,14 +110,6 @@ class MonitorAddCommand extends Command {
 	 * @return array Command response
 	 */
 	protected function process() {
-		if( $this->projectId != helper_get_current_project() ) {
-			# in case the current project is not the same project of the bug we are
-			# viewing, override the current project. This to avoid problems with
-			# categories and handlers lists etc.
-			global $g_project_override;
-			$g_project_override = $this->projectId;
-		}
-
 		foreach( $this->userIdsToAdd as $t_user_id ) {
 			bug_monitor( $this->query( 'issue_id' ), $t_user_id );
 		}
