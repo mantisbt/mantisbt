@@ -86,7 +86,7 @@ function mc_issue_get( $p_username, $p_password, $p_issue_id, $p_fields = null )
 	# Build the issue data in the context of the issue's project, then restore
 	# the project override for the caller.
 	$t_prev_project_id = project_override( $t_project_id );
-
+	
 	try {
 		$t_bug = bug_get( $p_issue_id, true );
 		return mci_issue_data_as_array( $t_bug, $t_user_id, $t_lang, $p_fields );
