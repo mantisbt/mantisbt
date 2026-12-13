@@ -54,10 +54,9 @@ class ProjectDeleteCommand extends Command {
 				array( $this->id ) );
 		}
 
-		# The project is pushed in process(), not here, since the web UI calls
-		# validate() directly before showing a confirmation page.
-		$t_user_id = auth_get_current_user_id();
-		$t_delete_project_threshold = config_get( 'delete_project_threshold', null, $t_user_id, $this->id );
+		$this->project_push_current( $this->id );
+
+		$t_delete_project_threshold = $this->project_config_get( 'delete_project_threshold' );
 		if( !access_has_project_level( $t_delete_project_threshold, $this->id ) ) {
 			throw new ClientException(
 				'Access denied to delete project',
@@ -71,8 +70,6 @@ class ProjectDeleteCommand extends Command {
 	 * @return array Command response
 	 */
 	protected function process() {
-		$this->project_push_current( $this->id );
-
 		event_signal( 'EVENT_MANAGE_PROJECT_DELETE', array( $this->id ) );
 
 		project_delete( $this->id );

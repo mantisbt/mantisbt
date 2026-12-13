@@ -98,7 +98,7 @@ class IssueMoveCommand extends Command {
 			throw new ClientException( 'Access denied to move issue from source project.', ERROR_ACCESS_DENIED );
 		}
 
-		$t_report_bug_threshold = config_get( 'report_bug_threshold', null, null, $this->target_project_id );
+		$t_report_bug_threshold = config_get( 'report_bug_threshold', null, NO_USER, $this->target_project_id );
 		if( !access_has_project_level( $t_report_bug_threshold, $this->target_project_id ) ) {
 			throw new ClientException( 'Access denied to create issues in target project.', ERROR_ACCESS_DENIED );
 		}

@@ -129,7 +129,7 @@ class IssueRelationshipAddCommand extends Command {
 		}
 
 		# Ensure that user can view target issue
-		$t_view_threshold = config_get( 'view_bug_threshold', null, null, $this->targetIssue->project_id );
+		$t_view_threshold = config_get( 'view_bug_threshold', null, NO_USER, $this->targetIssue->project_id );
 		if( !access_has_bug_level( $t_view_threshold, $t_target_issue_id ) ) {
 			throw new ClientException(
 				sprintf( "Access denied to issue %d", $t_target_issue_id ),

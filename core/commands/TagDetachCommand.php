@@ -64,8 +64,9 @@ class TagDetachCommand extends Command {
 		$this->user_id = auth_get_current_user_id();
 		bug_ensure_exists( $this->issue_id );
 
-		$t_project_id = bug_get_field( $this->issue_id, 'project_id' );
-		$t_tag_detach_threshold = config_get( 'tag_detach_threshold', null, null, $t_project_id );
+		$this->project_push_current( bug_get_field( $this->issue_id, 'project_id' ) );
+
+		$t_tag_detach_threshold = $this->project_config_get( 'tag_detach_threshold' );
 
 		if( !access_has_bug_level( $t_tag_detach_threshold, $this->issue_id, $this->user_id ) ) {
 			throw new ClientException( 'Access denied to detach tags', ERROR_ACCESS_DENIED );

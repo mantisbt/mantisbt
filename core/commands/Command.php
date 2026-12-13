@@ -171,10 +171,15 @@ abstract class Command
 
 	/**
 	 * Gets a configuration value for the project pushed via
-	 * project_push_current(), ignoring user specific overrides.
+	 * project_push_current().
+	 *
+	 * User specific configuration values are ignored (NO_USER), so that
+	 * thresholds and other settings used by commands are the project's,
+	 * whoever the current user is. Use config_get() directly when a user
+	 * specific value is needed.
 	 *
 	 * To get a configuration value for another project, use config_get()
-	 * directly with that project id.
+	 * directly with that project id, also passing NO_USER for consistency.
 	 *
 	 * @param string $p_config The configuration option name.
 	 *
