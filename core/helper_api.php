@@ -933,7 +933,8 @@ function helper_parse_project_id( $p_project_id, $p_field_name = 'project_id' ) 
  * @throws ClientException Project is not specified or invalid.
  */
 function helper_parse_project_id_or_all( $p_project_id, $p_field_name = 'project_id' ) {
-	if( is_numeric( $p_project_id ) && (int)$p_project_id === ALL_PROJECTS ) {
+	# Strict comparison, so that values like '0.5' are not taken as ALL_PROJECTS
+	if( $p_project_id === ALL_PROJECTS || $p_project_id === (string)ALL_PROJECTS ) {
 		return ALL_PROJECTS;
 	}
 

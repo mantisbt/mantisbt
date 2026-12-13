@@ -101,6 +101,8 @@ final class ParseProjectIdTest extends MantisCoreBase {
 			'or_all: empty string' => [ 'helper_parse_project_id_or_all', '', ERROR_GPC_VAR_NOT_FOUND ],
 			'or_all: negative' => [ 'helper_parse_project_id_or_all', -1, ERROR_INVALID_FIELD_VALUE ],
 			'or_all: non-numeric' => [ 'helper_parse_project_id_or_all', 'abc', ERROR_INVALID_FIELD_VALUE ],
+			'or_all: fraction of zero' => [ 'helper_parse_project_id_or_all', '0.5', ERROR_INVALID_FIELD_VALUE ],
+			'or_all: float zero' => [ 'helper_parse_project_id_or_all', 0.0, ERROR_INVALID_FIELD_VALUE ],
 		];
 	}
 }
