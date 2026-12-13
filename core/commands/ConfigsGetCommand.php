@@ -34,9 +34,9 @@ use Mantis\Exceptions\ClientException;
  */
 class ConfigsGetCommand extends Command {
 	/**
-	 * Array of option names
+	 * Array of config option names.
 	 */
-	private $options;
+	private $configs;
 
 	/**
 	 * The project id to retrieve options for, or ALL_PROJECTS.
@@ -61,9 +61,9 @@ class ConfigsGetCommand extends Command {
 	 * Validate the data.
 	 */
 	function validate() {
-		$this->options = $this->query( 'option' );
-		if( !is_array( $this->options ) ) {
-			$this->options = array( $this->options );
+		$this->configs = $this->query( 'option' );
+		if( !is_array( $this->configs ) ) {
+			$this->configs = array( $this->configs );
 		}
 
 		$this->project_id = $this->query( 'project_id' );
@@ -107,7 +107,7 @@ class ConfigsGetCommand extends Command {
 	protected function process() {
 		$t_configs = array();
 
-		foreach( $this->options as $t_option ) {
+		foreach( $this->configs as $t_option ) {
 			# Filter out undefined configs rather than error, they may be valid in some MantisBT versions but not
 			# others.
 			if( !config_is_set( $t_option ) ) {
