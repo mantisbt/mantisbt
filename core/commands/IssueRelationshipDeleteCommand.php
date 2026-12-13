@@ -58,17 +58,13 @@ class IssueRelationshipDeleteCommand extends Command {
 		$t_relationship_id = helper_parse_id( $this->query( 'relationship_id' ), 'relationship_id' );
 
 		$t_issue = bug_get( $t_issue_id, true );
-		if( $t_issue->project_id != helper_get_current_project() ) {
-			# in case the current project is not the same project of the bug we are viewing...
-			# ... override the current project. This to avoid problems with categories and handlers lists etc.
-			$g_project_override = $t_issue->project_id;
-		}
+		$this->project_push_current( $t_issue->project_id );
 
 		# Ensure user has access to update the issue
-		$t_update_threshold = config_get( 'update_bug_threshold', null, null, $t_issue->project_id );
+		$t_update_threshold = $this->project_config_get( 'update_bug_threshold' );
 		if( !access_has_bug_level( $t_update_threshold, $t_issue_id ) ) {
 			throw new ClientException(
-				'Access denied to add relationship',
+				'Access denied to delete relationship',
 				ERROR_ACCESS_DENIED
 			);
 		}
@@ -86,8 +82,8 @@ class IssueRelationshipDeleteCommand extends Command {
 		$t_target_issue_id = relationship_get_linked_bug_id( $t_relationship_id, $t_issue_id );
 		$t_target_issue = bug_get( $t_target_issue_id, true );
 
-		# Ensure that user can view target issue
-		$t_view_threshold = config_get( 'view_bug_threshold', null, null, $t_target_issue->project_id );
+		# Ensure that user can view target issue, which may be in another project
+		$t_view_threshold = config_get( 'view_bug_threshold', null, NO_USER, $t_target_issue->project_id );
 		if( !access_has_bug_level( $t_view_threshold, $t_target_issue_id ) ) {
 			throw new ClientException(
 				sprintf( "Access denied to issue %d", $t_target_issue_id ),
