@@ -25,6 +25,8 @@
 
 namespace Mantis\tests\Mantis;
 
+use Mantis\Exceptions\ServiceException;
+
 /**
  * Test fixture for the Command base class input accessors.
  */
@@ -40,10 +42,8 @@ class CommandTest extends MantisCoreBase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		global $g_project_override;
-
 		parent::setUp();
-		$this->saved_project_override = $g_project_override;
+		$this->saved_project_override = project_override_get();
 	}
 
 	/**
@@ -52,9 +52,7 @@ class CommandTest extends MantisCoreBase {
 	 * @return void
 	 */
 	protected function tearDown(): void {
-		global $g_project_override;
-
-		$g_project_override = $this->saved_project_override;
+		project_override( $this->saved_project_override );
 		parent::tearDown();
 	}
 
@@ -89,8 +87,8 @@ class CommandTest extends MantisCoreBase {
 				return $this->process_fn ? ( $this->process_fn )( $this ) : [];
 			}
 
-			public function public_project_config_get( $p_config, $p_project_id = null ) {
-				return $this->project_config_get( $p_config, $p_project_id );
+			public function public_project_config_get( $p_config ) {
+				return $this->project_config_get( $p_config );
 			}
 
 			public function public_project_push_current( $p_project_id ) {
@@ -304,14 +302,12 @@ class CommandTest extends MantisCoreBase {
 	}
 
 	/**
-	 * project_config_get() returns the project's value and ignores a
-	 * current user override. With no project id, it uses the project override.
+	 * project_config_get() returns the pushed project's value and ignores a
+	 * current user override.
 	 *
 	 * @return void
 	 */
 	public function testProjectConfigGetIgnoresUserOverride() {
-		global $g_project_override;
-
 		self::login();
 		$t_option = 'manage_project_threshold';
 		$t_project_id = 1;
@@ -323,7 +319,7 @@ class CommandTest extends MantisCoreBase {
 		$t_project_old_value = config_get( $t_option, null, ALL_USERS, $t_project_id );
 		$t_user_had_value = config_is_set_in_database( $t_option, $t_user_id, $t_project_id );
 		$t_user_old_value = config_get( $t_option, null, $t_user_id, $t_project_id );
-		$t_old_override = $g_project_override;
+		$t_old_override = project_override_get();
 
 		config_set( $t_option, $t_project_value, ALL_USERS, $t_project_id );
 		config_set( $t_option, $t_user_value, $t_user_id, $t_project_id );
@@ -332,14 +328,14 @@ class CommandTest extends MantisCoreBase {
 			$t_command = $this->createCommand( [] );
 
 			# Sanity check: the user override applies when looking up for the user
-			$this->assertSame( $t_user_value, (int)config_get( $t_option, null, $t_user_id, $t_project_id ) );
+			$t_user_config = config_get( $t_option, null, $t_user_id, $t_project_id );
+			$this->assertSame( $t_user_value, (int)$t_user_config );
 
-			$this->assertSame( $t_project_value, (int)$t_command->public_project_config_get( $t_option, $t_project_id ) );
-
-			$g_project_override = $t_project_id;
-			$this->assertSame( $t_project_value, (int)$t_command->public_project_config_get( $t_option ) );
+			$t_command->public_project_push_current( $t_project_id );
+			$t_pushed_config = $t_command->public_project_config_get( $t_option );
+			$this->assertSame( $t_project_value, (int)$t_pushed_config );
 		} finally {
-			$g_project_override = $t_old_override;
+			project_override( $t_old_override );
 
 			if( $t_user_had_value ) {
 				config_set( $t_option, $t_user_old_value, $t_user_id, $t_project_id );
@@ -362,17 +358,15 @@ class CommandTest extends MantisCoreBase {
 	 * @return void
 	 */
 	public function testProjectPushPopRestoresPreviousOverride() {
-		global $g_project_override;
-
-		$g_project_override = null;
+		project_override( null );
 		$t_command = $this->createCommand( [] );
 
 		$t_command->public_project_push_current( 5 );
-		$this->assertSame( 5, $g_project_override );
+		$this->assertSame( 5, project_override_get() );
 		$this->assertSame( 5, helper_get_current_project() );
 
 		$t_command->public_project_pop_current();
-		$this->assertNull( $g_project_override );
+		$this->assertNull( project_override_get() );
 	}
 
 	/**
@@ -381,20 +375,18 @@ class CommandTest extends MantisCoreBase {
 	 * @return void
 	 */
 	public function testProjectPushPopNested() {
-		global $g_project_override;
-
-		$g_project_override = 1;
+		project_override( 1 );
 		$t_command = $this->createCommand( [] );
 
 		$t_command->public_project_push_current( 2 );
 		$t_command->public_project_push_current( 3 );
-		$this->assertSame( 3, $g_project_override );
+		$this->assertSame( 3, project_override_get() );
 
 		$t_command->public_project_pop_current();
-		$this->assertSame( 2, $g_project_override );
+		$this->assertSame( 2, project_override_get() );
 
 		$t_command->public_project_pop_current();
-		$this->assertSame( 1, $g_project_override );
+		$this->assertSame( 1, project_override_get() );
 	}
 
 	/**
@@ -404,30 +396,29 @@ class CommandTest extends MantisCoreBase {
 	 * @return void
 	 */
 	public function testProjectPopDoesNothingWhenNothingPushed() {
-		global $g_project_override;
-
-		$g_project_override = 7;
+		project_override( 7 );
 		$t_command = $this->createCommand( [] );
 
 		$GLOBALS['g_cache_config']['command_test_sentinel'] = true;
 		$t_command->public_project_pop_current();
-		$this->assertSame( 7, $g_project_override );
+		$this->assertSame( 7, project_override_get() );
 		$this->assertTrue( isset( $GLOBALS['g_cache_config']['command_test_sentinel'] ) );
 		unset( $GLOBALS['g_cache_config']['command_test_sentinel'] );
 
 		$t_command->public_project_push_current( 8 );
 		$t_command->public_project_pop_current();
 		$t_command->public_project_pop_current();
-		$this->assertSame( 7, $g_project_override );
+		$this->assertSame( 7, project_override_get() );
 	}
 
 	/**
 	 * Both project_push_current() and project_pop_current() flush the
-	 * config cache.
+	 * config cache when they change the project override, and only then.
 	 *
 	 * @return void
 	 */
 	public function testProjectPushPopFlushConfigCache() {
+		project_override( null );
 		$t_command = $this->createCommand( [] );
 
 		$GLOBALS['g_cache_config']['command_test_sentinel'] = true;
@@ -437,6 +428,14 @@ class CommandTest extends MantisCoreBase {
 		$GLOBALS['g_cache_config']['command_test_sentinel'] = true;
 		$t_command->public_project_pop_current();
 		$this->assertFalse( isset( $GLOBALS['g_cache_config']['command_test_sentinel'] ) );
+
+		# Pushing and popping the current project doesn't change the override
+		project_override( 3 );
+		$GLOBALS['g_cache_config']['command_test_sentinel'] = true;
+		$t_command->public_project_push_current( 3 );
+		$t_command->public_project_pop_current();
+		$this->assertTrue( isset( $GLOBALS['g_cache_config']['command_test_sentinel'] ) );
+		unset( $GLOBALS['g_cache_config']['command_test_sentinel'] );
 	}
 
 	/**
@@ -446,22 +445,20 @@ class CommandTest extends MantisCoreBase {
 	 * @return void
 	 */
 	public function testProjectStackIsPerCommand() {
-		global $g_project_override;
-
-		$g_project_override = null;
+		project_override( null );
 		$t_outer = $this->createCommand( [] );
 		$t_inner = $this->createCommand( [] );
 
 		$t_outer->public_project_push_current( 2 );
 		$t_inner->public_project_pop_current();
-		$this->assertSame( 2, $g_project_override );
+		$this->assertSame( 2, project_override_get() );
 
 		$t_inner->public_project_push_current( 3 );
 		$t_inner->public_project_pop_current();
-		$this->assertSame( 2, $g_project_override );
+		$this->assertSame( 2, project_override_get() );
 
 		$t_outer->public_project_pop_current();
-		$this->assertNull( $g_project_override );
+		$this->assertNull( project_override_get() );
 	}
 
 	/**
@@ -470,9 +467,7 @@ class CommandTest extends MantisCoreBase {
 	 * @return void
 	 */
 	public function testProjectPushReturnsPreviousOverride() {
-		global $g_project_override;
-
-		$g_project_override = null;
+		project_override( null );
 		$t_command = $this->createCommand( [] );
 
 		$this->assertNull( $t_command->public_project_push_current( 2 ) );
@@ -487,10 +482,8 @@ class CommandTest extends MantisCoreBase {
 	 * @return void
 	 */
 	public function testExecutePopsAllPushedProjects() {
-		global $g_project_override;
-
 		self::login();
-		$g_project_override = 1;
+		project_override( 1 );
 
 		$t_command = $this->createCommand(
 			[],
@@ -498,16 +491,15 @@ class CommandTest extends MantisCoreBase {
 				$p_command->public_project_push_current( 2 );
 			},
 			function( $p_command ) {
-				global $g_project_override;
 				$p_command->public_project_push_current( 3 );
-				return [ 'override' => $g_project_override ];
+				return [ 'override' => project_override_get() ];
 			}
 		);
 
 		$t_result = $t_command->execute();
 
 		$this->assertSame( 3, $t_result['override'] );
-		$this->assertSame( 1, $g_project_override );
+		$this->assertSame( 1, project_override_get() );
 	}
 
 	/**
@@ -516,10 +508,8 @@ class CommandTest extends MantisCoreBase {
 	 * @return void
 	 */
 	public function testExecutePopsAllPushedProjectsOnException() {
-		global $g_project_override;
-
 		self::login();
-		$g_project_override = null;
+		project_override( null );
 
 		$t_command = $this->createCommand(
 			[],
@@ -537,7 +527,7 @@ class CommandTest extends MantisCoreBase {
 			$this->assertSame( 'validation failed', $e->getMessage() );
 		}
 
-		$this->assertNull( $g_project_override );
+		$this->assertNull( project_override_get() );
 	}
 
 	/**
@@ -547,10 +537,8 @@ class CommandTest extends MantisCoreBase {
 	 * @return void
 	 */
 	public function testExecuteWithNothingPushedLeavesOverride() {
-		global $g_project_override;
-
 		self::login();
-		$g_project_override = 4;
+		project_override( 4 );
 
 		$t_command = $this->createCommand(
 			[],
@@ -565,7 +553,7 @@ class CommandTest extends MantisCoreBase {
 
 		$t_command->execute();
 
-		$this->assertSame( 4, $g_project_override );
+		$this->assertSame( 4, project_override_get() );
 		$this->assertTrue( isset( $GLOBALS['g_cache_config']['command_test_sentinel'] ) );
 		unset( $GLOBALS['g_cache_config']['command_test_sentinel'] );
 	}
@@ -577,10 +565,8 @@ class CommandTest extends MantisCoreBase {
 	 * @return void
 	 */
 	public function testNestedExecuteRestoresOuterProject() {
-		global $g_project_override;
-
 		self::login();
-		$g_project_override = null;
+		project_override( null );
 
 		$t_inner = $this->createCommand(
 			[],
@@ -595,17 +581,16 @@ class CommandTest extends MantisCoreBase {
 			[],
 			null,
 			function( $p_command ) use ( $t_inner ) {
-				global $g_project_override;
 				$p_command->public_project_push_current( 2 );
 				$t_inner->execute();
-				return [ 'override' => $g_project_override ];
+				return [ 'override' => project_override_get() ];
 			}
 		);
 
 		$t_result = $t_outer->execute();
 
 		$this->assertSame( 2, $t_result['override'] );
-		$this->assertNull( $g_project_override );
+		$this->assertNull( project_override_get() );
 	}
 
 	/**
@@ -615,9 +600,7 @@ class CommandTest extends MantisCoreBase {
 	 * @return void
 	 */
 	public function testProjectPopReturnsNewOverride() {
-		global $g_project_override;
-
-		$g_project_override = 1;
+		project_override( 1 );
 		$t_command = $this->createCommand( [] );
 
 		$this->assertSame( 1, $t_command->public_project_pop_current() );
@@ -628,8 +611,90 @@ class CommandTest extends MantisCoreBase {
 		$this->assertSame( 1, $t_command->public_project_pop_current() );
 		$this->assertSame( 1, $t_command->public_project_pop_current() );
 
-		$g_project_override = null;
+		project_override( null );
 		$t_command->public_project_push_current( 4 );
 		$this->assertNull( $t_command->public_project_pop_current() );
+	}
+
+	/**
+	 * project_config_get() throws when no project was pushed, including
+	 * after all pushed projects were popped.
+	 *
+	 * @return void
+	 */
+	public function testProjectConfigGetThrowsWithoutProject() {
+		# A project override set outside the command doesn't count as pushed
+		project_override( 1 );
+		$t_command = $this->createCommand( [] );
+
+		try {
+			$t_command->public_project_config_get( 'manage_project_threshold' );
+			$this->fail( 'Expected exception was not thrown' );
+		} catch( ServiceException $e ) {
+			$this->assertSame( ERROR_GENERIC, $e->getCode() );
+		}
+
+		$t_command->public_project_push_current( 1 );
+		$t_command->public_project_pop_current();
+
+		$this->expectException( ServiceException::class );
+		$t_command->public_project_config_get( 'manage_project_threshold' );
+	}
+
+	/**
+	 * project_override() sets the override, returns the previous one, and
+	 * accepts null to clear it.
+	 *
+	 * @return void
+	 */
+	public function testProjectOverrideReturnsPrevious() {
+		project_override( null );
+
+		$this->assertNull( project_override( 2 ) );
+		$this->assertSame( 2, project_override_get() );
+		$this->assertSame( 2, helper_get_current_project() );
+
+		$this->assertSame( 2, project_override( 3 ) );
+		$this->assertSame( 3, project_override( null ) );
+		$this->assertNull( project_override_get() );
+	}
+
+	/**
+	 * project_override() casts project ids to integers.
+	 *
+	 * @return void
+	 */
+	public function testProjectOverrideCastsToInteger() {
+		project_override( '5' );
+		$this->assertSame( 5, project_override_get() );
+		$this->assertSame( 5, project_override( '6' ) );
+		$this->assertSame( 6, project_override_get() );
+	}
+
+	/**
+	 * project_override() flushes the config cache only when the override
+	 * changes.
+	 *
+	 * @return void
+	 */
+	public function testProjectOverrideFlushesConfigCacheOnlyOnChange() {
+		project_override( 2 );
+
+		$GLOBALS['g_cache_config']['command_test_sentinel'] = true;
+		project_override( 2 );
+		project_override( '2' );
+		$this->assertTrue( isset( $GLOBALS['g_cache_config']['command_test_sentinel'] ) );
+
+		project_override( 3 );
+		$this->assertFalse( isset( $GLOBALS['g_cache_config']['command_test_sentinel'] ) );
+
+		$GLOBALS['g_cache_config']['command_test_sentinel'] = true;
+		project_override( null );
+		$this->assertFalse( isset( $GLOBALS['g_cache_config']['command_test_sentinel'] ) );
+
+		$GLOBALS['g_cache_config']['command_test_sentinel'] = true;
+		project_override( null );
+		$this->assertTrue( isset( $GLOBALS['g_cache_config']['command_test_sentinel'] ) );
+		unset( $GLOBALS['g_cache_config']['command_test_sentinel'] );
 	}
 }

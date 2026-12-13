@@ -14,7 +14,10 @@
 # You should have received a copy of the GNU General Public License
 # along with MantisBT.  If not, see <http://www.gnu.org/licenses/>.
 
+require_api( 'project_api.php' );
+
 use Mantis\Exceptions\ClientException;
+use Mantis\Exceptions\ServiceException;
 
 /**
  * A base class for intent based commands that can accomplish a task.
@@ -158,22 +161,31 @@ abstract class Command
 	}
 
 	/**
-	 * Gets a configuration value for a project, ignoring user specific overrides.
+	 * Gets a configuration value for the project pushed via
+	 * project_push_current(), ignoring user specific overrides.
 	 *
-	 * @param string       $p_config     The configuration option name.
-	 * @param integer|null $p_project_id The project id, or null for the current
-	 *                                   project (or project override, if set).
+	 * To get a configuration value for another project, use config_get()
+	 * directly with that project id.
+	 *
+	 * @param string $p_config The configuration option name.
 	 *
 	 * @return mixed The configuration value.
+	 * @throws ServiceException If no project was pushed.
 	 */
-	protected function project_config_get( $p_config, $p_project_id = null ) {
-		return config_get( $p_config, /* default */ null, NO_USER, $p_project_id );
+	protected function project_config_get( $p_config ) {
+		if( empty( $this->project_stack ) ) {
+			throw new ServiceException(
+				"No project pushed to get config '$p_config'",
+				ERROR_GENERIC );
+		}
+
+		# A null project uses the project override, which is the pushed project
+		return config_get( $p_config, /* default */ null, NO_USER, /* project */ null );
 	}
 
 	/**
-	 * Sets the current project via the project override, saving the previous
-	 * override so it can be restored by project_pop_current(), and flushes
-	 * the config cache.
+	 * Sets the current project via project_override(), saving the previous
+	 * override so it can be restored by project_pop_current().
 	 *
 	 * Projects still pushed when execute() completes, or throws, are popped
 	 * automatically, so the project override is always restored.
@@ -183,35 +195,29 @@ abstract class Command
 	 * @return integer|null The previous project override, or null if none was set.
 	 */
 	protected function project_push_current( $p_project_id ) {
-		global $g_project_override;
-
-		$t_previous = $g_project_override;
+		$t_previous = project_override( $p_project_id );
 		$this->project_stack[] = $t_previous;
-		$g_project_override = (int)$p_project_id;
-		config_flush_cache();
 
 		return $t_previous;
 	}
 
 	/**
 	 * Restores the project override saved by the last project_push_current()
-	 * call, and flushes the config cache. Does nothing if nothing was pushed.
+	 * call, via project_override(). Does nothing if nothing was pushed.
 	 *
 	 * @return integer|null The project override after the pop, which is the
 	 *                      restored one, or the unchanged current one if
 	 *                      nothing was pushed; null if no override is set.
 	 */
 	protected function project_pop_current() {
-		global $g_project_override;
-
 		if( empty( $this->project_stack ) ) {
-			return $g_project_override;
+			return project_override_get();
 		}
 
-		$g_project_override = array_pop( $this->project_stack );
-		config_flush_cache();
+		$t_project_id = array_pop( $this->project_stack );
+		project_override( $t_project_id );
 
-		return $g_project_override;
+		return $t_project_id;
 	}
 
 	/**
@@ -236,21 +242,18 @@ abstract class Command
 
 	/**
 	 * Pops all projects pushed by project_push_current(), restoring the
-	 * project override from before the first push, and flushes the config
-	 * cache. Does nothing if nothing was pushed.
+	 * project override from before the first push via project_override().
+	 * Does nothing if nothing was pushed.
 	 *
 	 * @return void
 	 */
 	private function project_pop_all() {
-		global $g_project_override;
-
 		if( empty( $this->project_stack ) ) {
 			return;
 		}
 
-		$g_project_override = $this->project_stack[0];
+		project_override( $this->project_stack[0] );
 		$this->project_stack = [];
-		config_flush_cache();
 	}
 
 	/**
