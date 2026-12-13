@@ -116,6 +116,40 @@ abstract class Command
 	}
 
 	/**
+	 * Checks if an option is specified, even if its value is empty, 0 or null.
+	 *
+	 * @param string $p_key The option name.
+	 *
+	 * @return bool true if the option is specified, false otherwise.
+	 */
+	public function option_key_exists( $p_key ) {
+		return $this->key_exists( 'options', $p_key );
+	}
+
+	/**
+	 * Checks if a payload field is specified, even if its value is empty, 0 or null.
+	 * Useful to distinguish a field explicitly set to null from a field not provided.
+	 *
+	 * @param string $p_key The field name.
+	 *
+	 * @return bool true if the field is specified, false otherwise.
+	 */
+	public function payload_key_exists( $p_key ) {
+		return $this->key_exists( 'payload', $p_key );
+	}
+
+	/**
+	 * Checks if a query field is specified, even if its value is empty, 0 or null.
+	 *
+	 * @param string $p_key The field name.
+	 *
+	 * @return bool true if the field is specified, false otherwise.
+	 */
+	public function query_key_exists( $p_key ) {
+		return $this->key_exists( 'query', $p_key );
+	}
+
+	/**
 	 * Execute the command.  This may throw a CommandException is execution is
 	 * interrupted. The command is expected to trigger events that are handled
 	 * by plugins as part of execution.
@@ -129,5 +163,18 @@ abstract class Command
 
 		$this->validate();
 		return $this->process();
+	}
+
+	/**
+	 * Checks if a key exists in the specified section of the command data.
+	 *
+	 * @param string $p_section The section: 'query', 'payload' or 'options'.
+	 * @param string $p_key     The key name.
+	 *
+	 * @return bool true if the key exists, false otherwise.
+	 */
+	private function key_exists( $p_section, $p_key ) {
+		return is_array( $this->data[$p_section] )
+			&& array_key_exists( $p_key, $this->data[$p_section] );
 	}
 }

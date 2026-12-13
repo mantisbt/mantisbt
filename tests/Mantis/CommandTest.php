@@ -140,6 +140,95 @@ class CommandTest extends MantisCoreBase {
 	}
 
 	/**
+	 * *_key_exists() return true for specified keys, whatever their value,
+	 * including empty, 0 and null.
+	 *
+	 * @return void
+	 */
+	public function testKeyExistsReturnsTrueForSpecifiedKeys() {
+		$t_values = [
+			'null' => null,
+			'zero' => 0,
+			'zero_string' => '0',
+			'empty_string' => '',
+			'false' => false,
+			'empty_array' => [],
+			'value' => 'value',
+		];
+
+		$t_command = $this->createCommand( [
+			'query' => $t_values,
+			'payload' => $t_values,
+			'options' => $t_values,
+		] );
+
+		foreach( array_keys( $t_values ) as $t_key ) {
+			$this->assertTrue( $t_command->query_key_exists( $t_key ), "query '$t_key'" );
+			$this->assertTrue( $t_command->payload_key_exists( $t_key ), "payload '$t_key'" );
+			$this->assertTrue( $t_command->option_key_exists( $t_key ), "option '$t_key'" );
+		}
+	}
+
+	/**
+	 * *_key_exists() return false for keys that are not specified.
+	 *
+	 * @return void
+	 */
+	public function testKeyExistsReturnsFalseForMissingKeys() {
+		$t_command = $this->createCommand( [
+			'query' => [ 'issue_id' => 1 ],
+			'payload' => [ 'text' => 'note' ],
+			'options' => [ 'mute' => true ],
+		] );
+
+		$this->assertFalse( $t_command->query_key_exists( 'missing' ) );
+		$this->assertFalse( $t_command->payload_key_exists( 'missing' ) );
+		$this->assertFalse( $t_command->option_key_exists( 'missing' ) );
+	}
+
+	/**
+	 * *_key_exists() only look in their own section.
+	 *
+	 * @return void
+	 */
+	public function testKeyExistsOnlyChecksItsOwnSection() {
+		$t_command = $this->createCommand( [
+			'query' => [ 'in_query' => 1 ],
+			'payload' => [ 'in_payload' => 1 ],
+			'options' => [ 'in_options' => 1 ],
+		] );
+
+		$this->assertFalse( $t_command->payload_key_exists( 'in_query' ) );
+		$this->assertFalse( $t_command->option_key_exists( 'in_query' ) );
+		$this->assertFalse( $t_command->query_key_exists( 'in_payload' ) );
+		$this->assertFalse( $t_command->option_key_exists( 'in_payload' ) );
+		$this->assertFalse( $t_command->query_key_exists( 'in_options' ) );
+		$this->assertFalse( $t_command->payload_key_exists( 'in_options' ) );
+	}
+
+	/**
+	 * *_key_exists() return false, without warnings, when sections are missing
+	 * or explicitly null.
+	 *
+	 * @return void
+	 */
+	public function testKeyExistsReturnsFalseForMissingOrNullSections() {
+		$t_command = $this->createCommand( [] );
+		$this->assertFalse( $t_command->query_key_exists( 'issue_id' ) );
+		$this->assertFalse( $t_command->payload_key_exists( 'text' ) );
+		$this->assertFalse( $t_command->option_key_exists( 'mute' ) );
+
+		$t_command = $this->createCommand( [
+			'query' => null,
+			'payload' => null,
+			'options' => null,
+		] );
+		$this->assertFalse( $t_command->query_key_exists( 'issue_id' ) );
+		$this->assertFalse( $t_command->payload_key_exists( 'text' ) );
+		$this->assertFalse( $t_command->option_key_exists( 'mute' ) );
+	}
+
+	/**
 	 * Accessors work on a real command before execute(), without a logged-in
 	 * user or any validation having run.
 	 *
