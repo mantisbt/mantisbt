@@ -27,9 +27,9 @@ require_once( $t_soap_dir . 'mc_api.php' );
  */
 class ConfigsSetCommand extends Command {
 	/**
-	 * Array of option names
+	 * Array of configs to set, each with an option name and value.
 	 */
-	private $options;
+	private $configs;
 
 	/**
 	 * The project id to retrieve options for, or ALL_PROJECTS.
@@ -42,21 +42,12 @@ class ConfigsSetCommand extends Command {
 	private $user_id;
 
 	/**
-	 * Constructor
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the data.
 	 *
 	 * @return void
 	 * @throws ClientException
 	 */
-	function validate() {
+	protected function validate() {
 		$t_current_user_id = auth_get_current_user_id();
 
 		// verify that user has appropriate access level to set configuration via database
@@ -67,18 +58,18 @@ class ConfigsSetCommand extends Command {
 				ERROR_ACCESS_DENIED );
 		}
 
-		$t_payload = $this->data['payload'];
-
 		// parse user id from payload, if not provided default to ALL_USERS
-		if( isset( $t_payload['user'] ) ) {
-			$this->user_id = mci_get_user_id( $t_payload['user'] );
+		$t_user = $this->payload( 'user' );
+		if( !is_null( $t_user ) ) {
+			$this->user_id = mci_get_user_id( $t_user );
 		} else {
 			$this->user_id = ALL_USERS;
 		}
 
 		// parse project id from payload, if not provided default to ALL_PROJECTS
-		if( isset( $t_payload['project'] ) )  {
-			$this->project_id = mci_get_project_id( $t_payload['project'] );
+		$t_project = $this->payload( 'project' );
+		if( !is_null( $t_project ) ) {
+			$this->project_id = mci_get_project_id( $t_project );
 		} else {
 			$this->project_id = ALL_PROJECTS;
 		}
@@ -146,7 +137,7 @@ class ConfigsSetCommand extends Command {
 			}
 
 			$t_config['value'] = $t_value;
-			$this->options[] = $t_config;
+			$this->configs[] = $t_config;
 		}
 
 		# This mode is only for web UI, and it will always have a single config option
@@ -155,7 +146,7 @@ class ConfigsSetCommand extends Command {
 			$t_original_user_id = (int)$this->option( 'original_user_id', '' );
 			$t_original_project_id = (int)$this->option( 'original_project_id', '' );
 
-			if( count( $this->options ) != 1 ||
+			if( count( $this->configs ) != 1 ||
 				is_blank( $t_original_option ) ||
 				is_blank( $t_original_user_id ) ||
 				is_blank( $t_original_project_id ) ) {
@@ -179,7 +170,7 @@ class ConfigsSetCommand extends Command {
 			$t_original_user_id = (int)$this->option( 'original_user_id' );
 			$t_original_project_id = (int)$this->option( 'original_project_id' );
 
-			$t_option = $this->options[0];
+			$t_option = $this->configs[0];
 
 			# EDIT action doesn't keep original if key values are different.
 			if ( $t_original_option !== $t_option['option']
@@ -189,7 +180,7 @@ class ConfigsSetCommand extends Command {
 			}
 		}
 
-		foreach( $this->options as $t_option ) {
+		foreach( $this->configs as $t_option ) {
 			if( is_null( $t_option['value'] ) ) {
 				config_delete( $t_option['option'], $this->user_id, $this->project_id );
 			} else {

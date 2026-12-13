@@ -46,6 +46,7 @@ require_api( 'gpc_api.php' );
 require_api( 'html_api.php' );
 require_api( 'lang_api.php' );
 require_api( 'print_api.php' );
+require_api( 'project_api.php' );
 
 auth_reauthenticate();
 
@@ -162,7 +163,7 @@ $f_parent_id = gpc_get( 'parent_id', null );
 			</tr>
 
 <?php
-	$g_project_override = ALL_PROJECTS;
+	project_override( ALL_PROJECTS );
 	if( file_is_uploading_enabled() && DATABASE !== config_get( 'file_upload_method' ) ) {
 		$t_file_path = '';
 		# Don't reveal the absolute path to non-administrators for security reasons

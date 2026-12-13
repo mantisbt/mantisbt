@@ -28,9 +28,23 @@ require_api( 'user_api.php' );
 use Mantis\Exceptions\ClientException;
 
 /**
- * A command that adds user to monitor an issue.
+ * A command that adds users to monitor an issue.
+ *
+ * The command data 'query' is expected to contain:
+ * - issue_id (int)
+ *
+ * The command data 'payload' is expected to contain:
+ * - users (array of users) - optional, defaults to the current user. Each user
+ *   is an array having a key value for id or name or real_name or
+ *   name_or_realname. id takes first priority, name second, real_name third,
+ *   name_or_realname fourth.
  */
 class MonitorAddCommand extends Command {
+	/**
+	 * @var int
+	 */
+	private $issueId;
+
 	/**
 	 * @var integer
 	 */
@@ -42,25 +56,13 @@ class MonitorAddCommand extends Command {
 	private $userIdsToAdd;
 
 	/**
-	 * $p_data['payload'] is expected to contain:
-	 * - issue_id
-	 * - users (array of users) each user as
-	 *   - an array having a key value for id or name or real_name or name_or_realname.
-	 *     id takes first priority, name second, real_name third, name_or_realname fourth.
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the data.
 	 */
-	function validate() {
-		$t_issue_id = helper_parse_issue_id( $this->query( 'issue_id' ) );
+	protected function validate() {
+		$this->issueId = helper_parse_issue_id( $this->query( 'issue_id' ) );
 
-		$this->projectId = bug_get_field( $t_issue_id, 'project_id' );
+		$this->projectId = bug_get_field( $this->issueId, 'project_id' );
+		$this->project_push_current( $this->projectId );
 		$t_logged_in_user = auth_get_current_user_id();
 
 		$t_users = $this->payload( 'users', array( array( 'id' => $t_logged_in_user ) ) );
@@ -82,10 +84,10 @@ class MonitorAddCommand extends Command {
 				throw new ClientException( "anonymous account can't monitor issues", ERROR_PROTECTED_ACCOUNT );
 			}
 
-			$t_monitor_bug = config_get( 'monitor_bug_threshold', null, null, $this->projectId );
+			$t_monitor_bug = $this->project_config_get( 'monitor_bug_threshold' );
 
 			if( $t_logged_in_user == $t_user_id ) {
-				if( !access_has_bug_level( $t_monitor_bug, $t_issue_id, $t_user_id ) ) {
+				if( !access_has_bug_level( $t_monitor_bug, $this->issueId, $t_user_id ) ) {
 					throw new ClientException( 'access denied', ERROR_ACCESS_DENIED );
 				}
 			} else {
@@ -93,12 +95,8 @@ class MonitorAddCommand extends Command {
 					throw new ClientException( 'access denied', ERROR_MONITOR_ACCESS_TOO_LOW );
 				}
 
-				$t_monitor_add_others = config_get(
-					'monitor_add_others_bug_threshold',
-					/* default */ null,
-					/* user */ null,
-					$this->projectId );
-				if( !access_has_bug_level( $t_monitor_add_others, $t_issue_id, $t_logged_in_user ) ) {
+				$t_monitor_add_others = $this->project_config_get( 'monitor_add_others_bug_threshold' );
+				if( !access_has_bug_level( $t_monitor_add_others, $this->issueId, $t_logged_in_user ) ) {
 					throw new ClientException( 'access denied', ERROR_ACCESS_DENIED );
 				}
 			}
@@ -113,16 +111,8 @@ class MonitorAddCommand extends Command {
 	 * @return array Command response
 	 */
 	protected function process() {
-		if( $this->projectId != helper_get_current_project() ) {
-			# in case the current project is not the same project of the bug we are
-			# viewing, override the current project. This to avoid problems with
-			# categories and handlers lists etc.
-			global $g_project_override;
-			$g_project_override = $this->projectId;
-		}
-
 		foreach( $this->userIdsToAdd as $t_user_id ) {
-			bug_monitor( $this->query( 'issue_id' ), $t_user_id );
+			bug_monitor( $this->issueId, $t_user_id );
 		}
 
 		return array();

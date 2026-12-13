@@ -26,6 +26,13 @@ require_once( $t_soap_dir . 'mc_api.php' );
 
 /**
  * A command that gets project versions.
+ *
+ * The command data 'query' is expected to contain:
+ * - project_id (int)
+ * - version_id (int) - optional
+ * - obsolete (int) - optional - 1 to include obsolete versions, 0 to exclude them. default 0.
+ * - released (int) - optional - default null
+ * - inherit (int) - optional - 1 to include inherited versions, 0 to exclude them. default 0.
  */
 class VersionGetCommand extends Command {
 	/**
@@ -43,25 +50,11 @@ class VersionGetCommand extends Command {
 	private $version_id;
 
 	/**
-	 * $p_data['query'] is expected to contain:
-	 * - project_id (int)
-	 * - version_id (int) - optional
-	 * - obsolete (int) - optional - 1 to include obsolete versions, 0 to exclude them. default 0.
-	 * - released (int) - optional - default null
-	 * - inherit (int) - optional - 1 to include inherited versions, 0 to exclude them. default 0.
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the data.
 	 * @throws ClientException
 	 */
-	function validate() {
-		$this->project_id = helper_parse_id( $this->query( 'project_id' ), 'project_id' );
+	protected function validate() {
+		$this->project_id = helper_parse_project_id( $this->query( 'project_id' ) );
 
 		if( !project_exists( $this->project_id ) ) {
 			throw new ClientException(
@@ -70,17 +63,16 @@ class VersionGetCommand extends Command {
 				array( $this->project_id ) );
 		}
 
+		$this->project_push_current( $this->project_id );
+
 		if( !access_has_project_level( VIEWER, $this->project_id ) ) {
 			throw new ClientException( 'Access denied to get versions', ERROR_ACCESS_DENIED );
 		}
 
-		$this->version_id = $this->query( 'version_id' );
+		$t_version_id = $this->query( 'version_id' );
+		$this->version_id = is_null( $t_version_id ) ? null : helper_parse_id( $t_version_id, 'version_id' );
 
 		if( !is_null( $this->version_id ) ) {
-			if( is_blank( $this->version_id ) ) {
-				throw new ClientException( 'Invalid version name', ERROR_EMPTY_FIELD, array( 'id' ) );
-			}
-			
 			if( !version_exists( $this->version_id ) ) {
 				throw new ClientException( 'Version not found', ERROR_VERSION_NOT_FOUND, array( $this->version_id ) );
 			}
@@ -93,11 +85,6 @@ class VersionGetCommand extends Command {
 	 * @return array Command response
 	 */
 	protected function process() {
-		global $g_project_override;
-
-		$t_prev_project_id = $g_project_override;
-		$g_project_override = $this->project_id;
-
 		if( is_null( $this->version_id ) ) {
 			$t_versions = version_get_all_rows(
 				$this->project_id,
@@ -117,13 +104,9 @@ class VersionGetCommand extends Command {
 			}
 		}
 
-		$g_project_override = $t_prev_project_id;
-
-		$t_result = array(
+		return array(
 			'versions' => $t_versions
 		);
-
-		return $t_result;
 	}
 
 	/**

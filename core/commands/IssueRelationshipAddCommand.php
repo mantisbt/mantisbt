@@ -67,18 +67,9 @@ class IssueRelationshipAddCommand extends Command {
 	private $targetIssue = null;
 
 	/**
-	 * Constructor
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the data.
 	 */
-	function validate() {
+	protected function validate() {
 		$t_type = $this->payload( 'type', array( 'id' => BUG_RELATED ) );
 		$this->typeId = $this->getRelationTypeId( $t_type );
 
@@ -96,8 +87,9 @@ class IssueRelationshipAddCommand extends Command {
 		$t_target_issue_id = helper_parse_issue_id( $t_target_issue_ref['id'], 'target_issue_id' );
 
 		$this->sourceIssue = bug_get( $t_source_issue_id, true );
+		$this->project_push_current( $this->sourceIssue->project_id );
 
-		$t_update_threshold = config_get( 'update_bug_threshold', null, null, $this->sourceIssue->project_id );
+		$t_update_threshold = $this->project_config_get( 'update_bug_threshold' );
 
 		# Ensure user has access to update the source issue
 		if( !access_has_bug_level( $t_update_threshold, $t_source_issue_id ) ) {
@@ -128,7 +120,7 @@ class IssueRelationshipAddCommand extends Command {
 		}
 
 		# Ensure that user can view target issue
-		$t_view_threshold = config_get( 'view_bug_threshold', null, null, $this->targetIssue->project_id );
+		$t_view_threshold = config_get( 'view_bug_threshold', null, NO_USER, $this->targetIssue->project_id );
 		if( !access_has_bug_level( $t_view_threshold, $t_target_issue_id ) ) {
 			throw new ClientException(
 				sprintf( "Access denied to issue %d", $t_target_issue_id ),
@@ -144,14 +136,6 @@ class IssueRelationshipAddCommand extends Command {
 	 * @return array Command response
 	 */
 	protected function process() {
-		if( $this->sourceIssue->project_id != helper_get_current_project() ) {
-			# in case the current project is not the same project of the bug we are
-			# viewing, override the current project. This to avoid problems with
-			# categories and handlers lists etc.
-			global $g_project_override;
-			$g_project_override = $this->sourceIssue->project_id;
-		}
-
 		# Create or update the relationship
 		$t_relationship_id = relationship_upsert( $this->sourceIssue->id, $this->targetIssue->id, $this->typeId );
 

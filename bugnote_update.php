@@ -69,9 +69,7 @@ $t_reporter_id = bugnote_get_field( $f_bugnote_id, 'reporter_id' );
 $t_bug_id = bugnote_get_field( $f_bugnote_id, 'bug_id' );
 $t_project_id = bug_get_field( $t_bug_id, 'project_id' );
 
-if( helper_get_current_project() != $t_project_id ) {
-	$g_project_override = $t_project_id;
-}
+project_override( $t_project_id );
 
 if( $t_user_id == $t_reporter_id ) {
 	access_ensure_bugnote_level( config_get( 'bugnote_user_edit_threshold' ), $f_bugnote_id );

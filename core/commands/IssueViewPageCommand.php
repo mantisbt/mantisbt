@@ -59,23 +59,24 @@ use Mantis\Exceptions\ClientException;
  */
 class IssueViewPageCommand extends Command {
 	/**
-	 * Constructor
+	 * The issue id.
 	 *
-	 * @param array $p_data The command data.
+	 * @var int
 	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
+	private $issue_id;
 
 	/**
 	 * Validate the data.
 	 *
 	 * @throws ClientException
 	 */
-	function validate() {
-		$t_issue_id = $this->query( 'id' );
-		bug_ensure_exists( $t_issue_id );
-		access_ensure_bug_level( config_get( 'view_bug_threshold' ), $t_issue_id );
+	protected function validate() {
+		$this->issue_id = helper_parse_issue_id( $this->query( 'id' ), 'id' );
+		bug_ensure_exists( $this->issue_id );
+		$this->project_push_current( bug_get_field( $this->issue_id, 'project_id' ) );
+
+		$t_view_bug_threshold = $this->project_config_get( 'view_bug_threshold' );
+		access_ensure_bug_level( $t_view_bug_threshold, $this->issue_id );
 	}
 
 	/**
@@ -90,7 +91,7 @@ class IssueViewPageCommand extends Command {
 		$t_anonymous_user = current_user_is_anonymous();
 
 		$t_user_id = auth_get_current_user_id();
-		$t_issue_id = $this->query( 'id' );
+		$t_issue_id = $this->issue_id;
 		$t_issue_readonly = $t_force_readonly || bug_is_readonly( $t_issue_id );
 
 		ApiObjectFactory::$soap = false;
@@ -101,12 +102,6 @@ class IssueViewPageCommand extends Command {
 
 		$t_issue_id = (int)$t_issue['id'];
 		$t_project_id = (int)$t_issue['project']['id'];
-
-		# in case the current project is not the same project of the bug we are
-		# viewing, override the current project. This to avoid problems with
-		# categories and handlers lists etc.
-		global $g_project_override;
-		$g_project_override = $t_project_id;
 
 		$t_date_format = config_get( 'normal_date_format' );
 
@@ -263,7 +258,7 @@ class IssueViewPageCommand extends Command {
 		$t_flags['can_clone'] = !$t_issue_readonly && access_has_bug_level( config_get( 'report_bug_threshold' ), $t_issue_id );
 		$t_flags['can_reopen'] = !$t_force_readonly && access_can_reopen_bug( $t_issue_data );
 
-		$t_closed_status = config_get( 'bug_closed_status_threshold', null, null, $t_issue_data->project_id );
+		$t_closed_status = $this->project_config_get( 'bug_closed_status_threshold' );
 		$t_flags['can_close'] = !$t_force_readonly &&
 			access_can_close_bug( $t_issue_data ) && bug_check_workflow( $t_issue_data->status, $t_closed_status );
 

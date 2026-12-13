@@ -35,8 +35,8 @@ class ProjectFieldUnlinkCommand extends Command {
 	/**
 	 * Validate the data.
 	 */
-	function validate() {
-		$this->project_id = helper_parse_id( $this->query( 'project_id' ), 'project_id' );
+	protected function validate() {
+		$this->project_id = helper_parse_project_id( $this->query( 'project_id' ) );
 		$this->field_id = helper_parse_id( $this->query( 'field_id' ), 'field_id' );
 
 		$t_user_id = auth_get_current_user_id();
@@ -56,7 +56,7 @@ class ProjectFieldUnlinkCommand extends Command {
 	 *
 	 * @return array
 	 */
-	function process() {
+	protected function process() {
 		custom_field_unlink( $this->field_id, $this->project_id );
 		return [];
 	}

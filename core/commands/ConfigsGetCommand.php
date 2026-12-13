@@ -34,9 +34,9 @@ use Mantis\Exceptions\ClientException;
  */
 class ConfigsGetCommand extends Command {
 	/**
-	 * Array of option names
+	 * Array of config option names.
 	 */
-	private $options;
+	private $configs;
 
 	/**
 	 * The project id to retrieve options for, or ALL_PROJECTS.
@@ -49,27 +49,15 @@ class ConfigsGetCommand extends Command {
 	private $user_id;
 
 	/**
-	 * Constructor
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the data.
 	 */
-	function validate() {
-		$this->options = $this->query( 'option' );
-		if( !is_array( $this->options ) ) {
-			$this->options = array( $this->options );
+	protected function validate() {
+		$this->configs = $this->query( 'option' );
+		if( !is_array( $this->configs ) ) {
+			$this->configs = array( $this->configs );
 		}
 
-		$this->project_id = $this->query( 'project_id' );
-		if( is_null( $this->project_id ) ) {
-			$this->project_id = ALL_PROJECTS;
-		}
+		$this->project_id = helper_parse_project_id_or_all( $this->query( 'project_id', ALL_PROJECTS ) );
 	
 		if( $this->project_id != ALL_PROJECTS && !project_exists( $this->project_id ) ) {
 			throw new ClientException(
@@ -78,10 +66,15 @@ class ConfigsGetCommand extends Command {
 				array( $this->project_id ) );
 		}
 	
-		$this->user_id = $this->query( 'user_id' );
-		if( is_null( $this->user_id ) ) {
+		$t_user_id = $this->query( 'user_id' );
+		if( is_null( $t_user_id ) ) {
 			$this->user_id = auth_get_current_user_id();
 		} else {
+			# ALL_USERS (0) is valid, to get configs that apply to all users
+			$this->user_id = is_numeric( $t_user_id ) && (int)$t_user_id === ALL_USERS
+				? ALL_USERS
+				: helper_parse_id( $t_user_id, 'user_id' );
+
 			if( $this->user_id != ALL_USERS &&
 			$this->user_id != auth_get_current_user_id() &&
 			!current_user_is_administrator() ) {
@@ -107,7 +100,7 @@ class ConfigsGetCommand extends Command {
 	protected function process() {
 		$t_configs = array();
 
-		foreach( $this->options as $t_option ) {
+		foreach( $this->configs as $t_option ) {
 			# Filter out undefined configs rather than error, they may be valid in some MantisBT versions but not
 			# others.
 			if( !config_is_set( $t_option ) ) {

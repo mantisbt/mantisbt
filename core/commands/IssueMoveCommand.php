@@ -79,10 +79,7 @@ class IssueMoveCommand extends Command {
 		$this->target_project_id = $this->get_target_project_id( $this->payload( 'project' ) );
 		$this->note = $this->payload( 'note', array() );
 
-		global $g_project_override;
-		$g_project_override = $this->source_project_id;
-
-		config_flush_cache();
+		$this->project_push_current( $this->source_project_id );
 
 		if( $this->source_project_id == $this->target_project_id ) {
 			throw new ClientException(
@@ -91,17 +88,17 @@ class IssueMoveCommand extends Command {
 				array( 'project' ) );
 		}
 
-		$t_view_bug_threshold = config_get( 'view_bug_threshold', null, null, $this->source_project_id );
+		$t_view_bug_threshold = $this->project_config_get( 'view_bug_threshold' );
 		if( !access_has_bug_level( $t_view_bug_threshold, $this->issue_id ) ) {
 			throw new ClientException( 'Access denied to view issue in source project.', ERROR_ACCESS_DENIED );
 		}
 
-		$t_move_bug_threshold = config_get( 'move_bug_threshold', null, null, $this->source_project_id );
+		$t_move_bug_threshold = $this->project_config_get( 'move_bug_threshold' );
 		if( !access_has_bug_level( $t_move_bug_threshold, $this->issue_id ) ) {
 			throw new ClientException( 'Access denied to move issue from source project.', ERROR_ACCESS_DENIED );
 		}
 
-		$t_report_bug_threshold = config_get( 'report_bug_threshold', null, null, $this->target_project_id );
+		$t_report_bug_threshold = config_get( 'report_bug_threshold', null, NO_USER, $this->target_project_id );
 		if( !access_has_project_level( $t_report_bug_threshold, $this->target_project_id ) ) {
 			throw new ClientException( 'Access denied to create issues in target project.', ERROR_ACCESS_DENIED );
 		}

@@ -38,8 +38,8 @@ class ProjectFieldLinkCommand extends Command {
 	/**
 	 * Validate the data.
 	 */
-	function validate() {
-		$this->project_id = helper_parse_id( $this->query( 'project_id' ), 'project_id' );
+	protected function validate() {
+		$this->project_id = helper_parse_project_id( $this->query( 'project_id' ) );
 		$this->field_id = helper_parse_id( $this->query( 'field_id' ), 'field_id' );
 
 		$t_user_id = auth_get_current_user_id();
@@ -53,7 +53,7 @@ class ProjectFieldLinkCommand extends Command {
 		project_ensure_exists( $this->project_id );
 		custom_field_ensure_exists( $this->field_id );
 
-		if( array_key_exists( 'sequence', $this->data['payload'] ?? [] ) ) {
+		if( $this->payload_key_exists( 'sequence' ) ) {
 			$this->sequence = (int)$this->payload( 'sequence' );
 		} else {
 			$this->sequence = 0;
@@ -69,7 +69,7 @@ class ProjectFieldLinkCommand extends Command {
 	 *
 	 * @return array
 	 */
-	function process() {
+	protected function process() {
 		if( !custom_field_is_linked( $this->field_id, $this->project_id ) ) {
 			custom_field_link( $this->field_id, $this->project_id );
 		}

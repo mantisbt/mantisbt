@@ -1775,18 +1775,21 @@ function print_email_link( $p_email, $p_text ) {
  */
 function print_email_link_with_subject( $p_email, $p_text, $p_tooltip, $p_bug_id, $p_show_as_button = true )
 {
-	global $g_project_override;
 	$t_bug = bug_get( $p_bug_id, true );
 
-	$g_project_override = $t_bug->project_id;
+	$t_prev_project_id = project_override( $t_bug->project_id );
 
-	echo prepare_email_link(
-			$p_email,
-			$p_text,
-			email_build_subject( $p_bug_id ),
-			$p_tooltip,
-			$p_show_as_button
-		);
+	try {
+		echo prepare_email_link(
+				$p_email,
+				$p_text,
+				email_build_subject( $p_bug_id ),
+				$p_tooltip,
+				$p_show_as_button
+			);
+	} finally {
+		project_override( $t_prev_project_id );
+	}
 }
 
 /**

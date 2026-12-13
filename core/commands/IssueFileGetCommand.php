@@ -35,6 +35,13 @@ class IssueFileGetCommand extends Command {
 	private $issue_id;
 
 	/**
+	 * The file id to get, or null to get all visible attachments.
+	 *
+	 * @var int|null
+	 */
+	private $file_id;
+
+	/**
 	 * The user id.
 	 *
 	 * @var int
@@ -42,26 +49,23 @@ class IssueFileGetCommand extends Command {
 	private $user_id;
 
 	/**
-	 * Constructor
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the data.
 	 *
 	 * @throws ClientException
 	 */
-	function validate() {
+	protected function validate() {
 		$this->issue_id = helper_parse_issue_id( $this->query( 'issue_id' ) );
+
+		$t_file_id = $this->query( 'file_id' );
+		$this->file_id = is_null( $t_file_id ) ? null : helper_parse_id( $t_file_id, 'file_id' );
+
 		$this->user_id = auth_get_current_user_id();
 
 		bug_ensure_exists( $this->issue_id );
+		$this->project_push_current( bug_get_field( $this->issue_id, 'project_id' ) );
 
-		if( !access_has_bug_level( config_get( 'view_bug_threshold' ), $this->issue_id, $this->user_id ) ) {
+		$t_view_bug_threshold = $this->project_config_get( 'view_bug_threshold' );
+		if( !access_has_bug_level( $t_view_bug_threshold, $this->issue_id, $this->user_id ) ) {
 			throw new ClientException( 'access denied', ERROR_ACCESS_DENIED );
 		}
 	}
@@ -73,21 +77,10 @@ class IssueFileGetCommand extends Command {
 	 * @throws ClientException
 	 */
 	protected function process() {
-		$t_issue = bug_get( $this->issue_id, true );
-
-		if( $t_issue->project_id != helper_get_current_project() ) {
-			# in case the current project is not the same project of the bug we are
-			# viewing, override the current project. This to avoid problems with
-			# categories and handlers lists etc.
-			global $g_project_override;
-			$g_project_override = $t_issue->project_id;
-		}
-
-		$t_file_id = $this->query( 'file_id' );
 		$t_attachments = file_get_visible_attachments( $this->issue_id );
 		$t_matching_attachments = array();
 		foreach( $t_attachments as $t_attachment ) {
-			if( $t_file_id != null && $t_file_id != $t_attachment['id'] ) {
+			if( $this->file_id !== null && $this->file_id !== (int)$t_attachment['id'] ) {
 				continue;
 			}
 

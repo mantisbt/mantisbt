@@ -50,25 +50,13 @@ class UserGetCommand extends Command {
 	# TODO: add supoprt for protected flag
 
 	/**
-	 * Constructor
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the data.
 	 */
-	function validate() {
+	protected function validate() {
 		$t_current_user_id = auth_get_current_user_id();
-		$t_user_id = $this->query( 'user_id', null );
-		if( !is_null( $t_user_id ) && $t_user_id <= 0 ) {
-			throw new ClientException(
-				"Invalid user id '$t_user_id'",
-				ERROR_INVALID_FIELD_VALUE,
-				array( 'id' ) );
+		$t_user_id = $this->query( 'user_id' );
+		if( !is_null( $t_user_id ) ) {
+			$t_user_id = helper_parse_id( $t_user_id, 'user_id' );
 		}
 
 		$this->target_user_id = null;
@@ -87,8 +75,7 @@ class UserGetCommand extends Command {
 		}
 		
 		if ( is_null( $this->target_user_id ) ) {
-			$t_user_id = $this->query( 'user_id' );
-			if( !is_null( $t_user_id ) && !is_blank( $t_user_id ) ) {
+			if( !is_null( $t_user_id ) ) {
 				if( !user_exists( $t_user_id ) ) {
 					throw new ClientException(
 						'User not found',
@@ -96,7 +83,7 @@ class UserGetCommand extends Command {
 						array( $t_user_id ) );	
 				}
 
-				$this->target_user_id = (int)$t_user_id;
+				$this->target_user_id = $t_user_id;
 			} else {
 				throw new ClientException(
 					'User not specified',

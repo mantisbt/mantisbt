@@ -47,35 +47,22 @@ class TagDetachCommand extends Command {
 	private $user_id;
 
 	/**
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the data.
 	 *
 	 * @throws ClientException
 	 */
-	function validate() {
+	protected function validate() {
 		$this->issue_id = helper_parse_issue_id( $this->query( 'issue_id' ) );
-		$this->tag_id = $this->query( 'tag_id' );
+		$this->tag_id = helper_parse_id( $this->query( 'tag_id' ), 'tag_id' );
 		$this->user_id = auth_get_current_user_id();
 		bug_ensure_exists( $this->issue_id );
 
-		$t_project_id = bug_get_field( $this->issue_id, 'project_id' );
-		$t_tag_detach_threshold = config_get( 'tag_detach_threshold', null, null, $t_project_id );
+		$this->project_push_current( bug_get_field( $this->issue_id, 'project_id' ) );
+
+		$t_tag_detach_threshold = $this->project_config_get( 'tag_detach_threshold' );
 
 		if( !access_has_bug_level( $t_tag_detach_threshold, $this->issue_id, $this->user_id ) ) {
 			throw new ClientException( 'Access denied to detach tags', ERROR_ACCESS_DENIED );
-		}
-
-		if( !is_numeric( $this->tag_id ) ) {
-			throw new ClientException(
-				sprintf( "Invalid tag id '%s'", $this->tag_id ),
-				ERROR_INVALID_FIELD_VALUE,
-				array( 'tag_id' ) );
 		}
 
 		tag_ensure_exists( $this->tag_id );

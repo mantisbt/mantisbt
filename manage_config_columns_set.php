@@ -64,7 +64,7 @@ if( $f_project_id != ALL_PROJECTS ) {
 	project_ensure_exists( $f_project_id );
 }
 
-$g_project_override = $f_project_id;
+project_override( $f_project_id );
 $t_project_id = $f_project_id;
 
 $t_account_page = $f_form_page === 'account';

@@ -42,36 +42,22 @@ class IssueNoteDeleteCommand extends Command {
 	 *
 	 * @param array $p_data The command data.
 	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
 
 	/**
 	 * Validate the data.
 	 */
-	function validate() {
-        $this->id = $this->query( 'id' );
-
-        if( (int)$this->id < 1 ) {
-            throw new ClientException( "'id' must be >= 1", ERROR_INVALID_FIELD_VALUE, array( 'id' ) );
-        }
+	protected function validate() {
+        $this->id = helper_parse_id( $this->query( 'id' ), 'id' );
 
         bugnote_ensure_exists( $this->id );
 
-        $this->issueId = bugnote_get_field( $this->id, 'bug_id' );
-        $t_specified_issue_id = $this->query( 'issue_id' );
-        if( $t_specified_issue_id !== null && $t_specified_issue_id != $this->issueId ) {
+        $this->issueId = (int)bugnote_get_field( $this->id, 'bug_id' );
+        if( $this->query_key_exists( 'issue_id' ) && helper_parse_issue_id( $this->query( 'issue_id' ) ) !== $this->issueId ) {
             throw new ClientException( "Issue note doesn't belong to issue", ERROR_INVALID_FIELD_VALUE, array( 'id' ) );
         }
 
-        $t_project_id = bug_get_field( $this->issueId, 'project_id' );
-		if( $t_project_id != helper_get_current_project() ) {
-			# in case the current project is not the same project of the bug we are
-			# viewing, override the current project. This to avoid problems with
-			# categories and handlers lists etc.
-            global $g_project_override;
-            $g_project_override = $t_project_id;
-        }
+        $t_project_id = (int)bug_get_field( $this->issueId, 'project_id' );
+        $this->project_push_current( $t_project_id );
 
         $t_reporter_id = bugnote_get_field( $this->id, 'reporter_id' );
         $t_user_id = auth_get_current_user_id();
@@ -83,7 +69,8 @@ class IssueNoteDeleteCommand extends Command {
             $t_threshold_config_name =  'delete_bugnote_threshold';
         }
 
-        if( !access_has_bugnote_level( config_get( $t_threshold_config_name ), $this->id ) ) {
+        $t_threshold = $this->project_config_get( $t_threshold_config_name );
+        if( !access_has_bugnote_level( $t_threshold, $this->id ) ) {
             throw new ClientException( 'Access denied', ERROR_ACCESS_DENIED );
         }
 

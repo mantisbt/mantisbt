@@ -47,6 +47,7 @@ require_api( 'email_api.php' );
 require_api( 'event_api.php' );
 require_api( 'helper_api.php' );
 require_api( 'lang_api.php' );
+require_api( 'project_api.php' );
 require_api( 'user_api.php' );
 require_api( 'utility_api.php' );
 
@@ -437,7 +438,6 @@ function string_process_bugnote_link( $p_string, $p_include_anchor = true, $p_de
 		if( $p_include_anchor ) {
 			$s_bugnote_link_callback[$p_include_anchor][$p_detail_info][$p_fqdn] =
 				function( $p_array ) use( $p_detail_info, $p_fqdn ) {
-					global $g_project_override;
 					$c_bugnote_id = (int)$p_array[2];
 					if( bugnote_exists( $c_bugnote_id ) ) {
 						$t_bug_id = bugnote_get_field( $c_bugnote_id, 'bug_id' );
@@ -445,30 +445,31 @@ function string_process_bugnote_link( $p_string, $p_include_anchor = true, $p_de
 							$t_project_id = bug_get_field( $t_bug_id, 'project_id' );
 							$t_user_id = auth_get_current_user_id();
 
-							$g_project_override = $t_project_id;
-
-							$t_can_view_issue = access_has_bug_level( config_get( 'view_bug_threshold' ), $t_bug_id, $t_user_id );
-							if( $t_can_view_issue ) {
-								$t_can_view_note = access_compare_level(
-									user_get_access_level( $t_user_id, $t_project_id ),
-									config_get( 'private_bugnote_threshold' )
-									)
-									|| bugnote_get_field( $c_bugnote_id, 'reporter_id' ) == $t_user_id
-									|| bugnote_get_field( $c_bugnote_id, 'view_state' ) == VS_PUBLIC;
-
-								if( $t_can_view_note ) {
-									$g_project_override = null;
-									return $p_array[1] .
-										string_get_bugnote_view_link(
-											$t_bug_id,
-											$c_bugnote_id,
-											(bool)$p_detail_info,
-											(bool)$p_fqdn
-										);
+							$t_prev_project_id = project_override( $t_project_id );
+							try {
+								$t_can_view_note = false;
+								$t_can_view_issue = access_has_bug_level( config_get( 'view_bug_threshold' ), $t_bug_id, $t_user_id );
+								if( $t_can_view_issue ) {
+									$t_can_view_note = access_compare_level(
+										user_get_access_level( $t_user_id, $t_project_id ),
+										config_get( 'private_bugnote_threshold' )
+										)
+										|| bugnote_get_field( $c_bugnote_id, 'reporter_id' ) == $t_user_id
+										|| bugnote_get_field( $c_bugnote_id, 'view_state' ) == VS_PUBLIC;
 								}
+							} finally {
+								project_override( $t_prev_project_id );
 							}
 
-							$g_project_override = null;
+							if( $t_can_view_note ) {
+								return $p_array[1] .
+									string_get_bugnote_view_link(
+										$t_bug_id,
+										$c_bugnote_id,
+										(bool)$p_detail_info,
+										(bool)$p_fqdn
+									);
+							}
 						}
 					}
 					return $p_array[0];

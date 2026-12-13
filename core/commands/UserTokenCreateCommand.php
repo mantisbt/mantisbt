@@ -39,25 +39,16 @@ class UserTokenCreateCommand extends Command {
 	private string $name;
 
 	/**
-	 * Constructor
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the data.
 	 *
 	 * @throws ClientException
 	 */
-	function validate() {
+	protected function validate() {
 		// acting user id
 		$t_current_user_id = auth_get_current_user_id();
 
 		// user is to create token for
-		$this->user_id = $this->query( 'user_id' );
+		$this->user_id = helper_parse_id( $this->query( 'user_id' ), 'user_id' );
 
 		// any user can create a token for themselves, but further checks are needed to
 		// create tokens for other users.
@@ -127,7 +118,7 @@ class UserTokenCreateCommand extends Command {
 	 *
 	 * @throws ClientException
 	 */
-	function process() {
+	protected function process() {
 		$t_token_result = api_token_create( $this->name, $this->user_id, /* return_id */ true );
 
 		return array(

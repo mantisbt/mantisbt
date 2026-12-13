@@ -86,20 +86,11 @@ class ProjectUsersGetCommand extends Command {
 	private $user_id;
 
 	/**
-	 * Constructor
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the data.
 	 */
-	function validate() {
+	protected function validate() {
 		$this->user_id = auth_get_current_user_id();
-		$this->project_id = (int)$this->query( 'id' );
+		$this->project_id = helper_parse_project_id( $this->query( 'id' ), 'id' );
 		$this->access_level = (int)$this->query( 'access_level' );
 		$this->page = (int)$this->query( 'page', 1 );
 		$this->page_size = (int)$this->query( 'page_size', 50 );
@@ -111,6 +102,8 @@ class ProjectUsersGetCommand extends Command {
 				ERROR_PROJECT_NOT_FOUND,
 				array( $this->project_id ) );
 		}
+
+		$this->project_push_current( $this->project_id );
 
 		# If user doesn't have access to project, return project doesn't exist
 		if( !access_has_project_level( VIEWER, $this->project_id, $this->user_id ) ) {
@@ -131,9 +124,6 @@ class ProjectUsersGetCommand extends Command {
 	 * @return array Command response
 	 */
 	protected function process() {
-		global $g_project_override;
-		$g_project_override = $this->project_id;
-
 		$t_users = project_get_all_user_rows(
 			$this->project_id,
 			$this->access_level,

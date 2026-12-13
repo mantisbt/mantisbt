@@ -121,8 +121,6 @@ function mc_project_get_issues_for_user( $p_username, $p_password, $p_project_id
  * @return array|RestFault|SoapFault
  */
 function mc_project_get_issues( $p_username, $p_password, $p_project_id, $p_page_number, $p_per_page ) {
-	global $g_project_override;
-
 	$t_user_id = mci_check_login( $p_username, $p_password );
 	if( $t_user_id === false ) {
 		return mci_fault_login_failed();
@@ -140,22 +138,25 @@ function mc_project_get_issues( $p_username, $p_password, $p_project_id, $p_page
 	$t_orig_page_number = max( $p_page_number, 1 );
 	$t_page_count = 0;
 	$t_bug_count = 0;
-	$g_project_override = $p_project_id;
+	$t_prev_project_id = project_override( $p_project_id );
+	try {
+		$t_rows = filter_get_bug_rows( $p_page_number, $p_per_page, $t_page_count, $t_bug_count, null, $p_project_id );
 
-	$t_rows = filter_get_bug_rows( $p_page_number, $p_per_page, $t_page_count, $t_bug_count, null, $p_project_id );
+		$t_result = array();
 
-	$t_result = array();
+		# the page number was moved back, so we have exceeded the actual page number, see bug #12991
+		if( $t_orig_page_number > $p_page_number ) {
+			return $t_result;
+		}
 
-	# the page number was moved back, so we have exceeded the actual page number, see bug #12991
-	if( $t_orig_page_number > $p_page_number ) {
+		foreach( $t_rows as $t_issue_data ) {
+			$t_result[] = mci_issue_data_as_array( $t_issue_data, $t_user_id, $t_lang );
+		}
+
 		return $t_result;
+	} finally {
+		project_override( $t_prev_project_id );
 	}
-
-	foreach( $t_rows as $t_issue_data ) {
-		$t_result[] = mci_issue_data_as_array( $t_issue_data, $t_user_id, $t_lang );
-	}
-
-	return $t_result;
 }
 
 /**
@@ -224,8 +225,6 @@ function mci_project_get_row( $p_project_id, $p_user_id, $p_lang ) {
  * @return RestFault|SoapFault|true True if caller can proceed
  */
 function mci_project_initial_checks( $p_username, $p_password, $p_project_id, $p_readonly ) {
-	global $g_project_override;
-
 	$t_user_id = mci_check_login( $p_username, $p_password );
 	if( $t_user_id === false ) {
 		return mci_fault_access_denied();
@@ -235,19 +234,22 @@ function mci_project_initial_checks( $p_username, $p_password, $p_project_id, $p
 		return ApiObjectFactory::faultNotFound( 'Project \'' . $p_project_id . '\' does not exist.' );
 	}
 
-	$g_project_override = $p_project_id;
+	$t_prev_project_id = project_override( $p_project_id );
+	try {
+		if( $p_readonly ) {
+			if( !mci_has_readonly_access( $t_user_id, $p_project_id ) ) {
+				return mci_fault_access_denied( $t_user_id );
+			}
+		} else {
+			if( !mci_has_access( config_get( 'manage_project_threshold' ), $t_user_id, $p_project_id ) ) {
+				return mci_fault_access_denied();
+			}
+		}
 
-	if( $p_readonly ) {
-		if( !mci_has_readonly_access( $t_user_id, $p_project_id ) ) {
-			return mci_fault_access_denied( $t_user_id );
-		}
-	} else {
-		if( !mci_has_access( config_get( 'manage_project_threshold' ), $t_user_id, $p_project_id ) ) {
-			return mci_fault_access_denied();
-		}
+		return true;
+	} finally {
+		project_override( $t_prev_project_id );
 	}
-
-	return true;
 }
 
 /**
@@ -728,71 +730,72 @@ function mci_project_custom_fields_validate( $p_project_id, &$p_custom_fields ) 
  * @return array|RestFault|SoapFault  representing a CustomFieldDefinitionDataArray structure.
  */
 function mci_project_get_custom_fields( $p_project_id ) {
-	global $g_project_override;
-
 	if( !project_exists( $p_project_id ) ) {
 		return ApiObjectFactory::faultNotFound( "Project '$p_project_id' does not exist." );
 	}
 
-	$g_project_override = $p_project_id;
+	$t_prev_project_id = project_override( $p_project_id );
+	try {
+		$t_result = array();
+		$t_related_custom_field_ids = custom_field_get_linked_ids( $p_project_id );
+		$t_user_id = auth_get_current_user_id();
+		$t_lang = mci_get_user_lang( $t_user_id );
 
-	$t_result = array();
-	$t_related_custom_field_ids = custom_field_get_linked_ids( $p_project_id );
-	$t_user_id = auth_get_current_user_id();
-	$t_lang = mci_get_user_lang( $t_user_id );
+		foreach( $t_related_custom_field_ids as $t_id ) {
+			$t_def = custom_field_get_definition( $t_id );
+			if( access_has_project_level( $t_def['access_level_r'], $p_project_id ) ) {
+				$t_custom_field = array();
 
-	foreach( $t_related_custom_field_ids as $t_id ) {
-		$t_def = custom_field_get_definition( $t_id );
-		if( access_has_project_level( $t_def['access_level_r'], $p_project_id ) ) {
-			$t_custom_field = array();
+				if( ApiObjectFactory::$soap ) {
+					$t_custom_field['field'] = array(
+						'id' => $t_def['id'],
+						'name' => $t_def['name'],
+					);
+				} else {
+					$t_custom_field['id'] = (int)$t_def['id'];
+					$t_custom_field['name'] = $t_def['name'];
+				}
 
-			if( ApiObjectFactory::$soap ) {
-				$t_custom_field['field'] = array(
-					'id' => $t_def['id'],
-					'name' => $t_def['name'],
-				);
-			} else {
-				$t_custom_field['id'] = (int)$t_def['id'];
-				$t_custom_field['name'] = $t_def['name'];
+				$t_custom_field['type'] = $t_def['type'];
+				$t_custom_field['default_value'] = $t_def['default_value'];
+				$t_custom_field['possible_values'] = $t_def['possible_values'];
+				$t_custom_field['valid_regexp'] = $t_def['valid_regexp'];
+				$t_custom_field['length_min'] = (int)$t_def['length_min'];
+				$t_custom_field['length_max'] = (int)$t_def['length_max'];
+
+				if( ApiObjectFactory::$soap ) {
+					$t_custom_field['access_level_r'] = $t_def['access_level_r'];
+					$t_custom_field['access_level_rw'] = $t_def['access_level_rw'];
+					$t_custom_field['display_report'] = (int)$t_def['display_report'];
+					$t_custom_field['display_update'] = (int)$t_def['display_update'];
+					$t_custom_field['display_resolved'] = (int)$t_def['display_resolved'];
+					$t_custom_field['display_closed'] = (int)$t_def['display_closed'];
+					$t_custom_field['require_report'] = (int)$t_def['require_report'];
+					$t_custom_field['require_update'] = (int)$t_def['require_update'];
+					$t_custom_field['require_resolved'] = (int)$t_def['require_resolved'];
+					$t_custom_field['require_closed'] = (int)$t_def['require_closed'];
+				} else {
+					$t_custom_field['type'] = mci_custom_field_type_name( $t_def['type'] );
+					$t_custom_field['access_level_r'] = mci_enum_get_array_by_id( $t_def['access_level_r'], 'access_levels', $t_lang );
+					$t_custom_field['access_level_rw'] = mci_enum_get_array_by_id( $t_def['access_level_rw'], 'access_levels', $t_lang );
+					$t_custom_field['display_report'] = (bool)$t_def['display_report'];
+					$t_custom_field['display_update'] = (bool)$t_def['display_update'];
+					$t_custom_field['display_resolved'] = (bool)$t_def['display_resolved'];
+					$t_custom_field['display_closed'] = (bool)$t_def['display_closed'];
+					$t_custom_field['require_report'] = (bool)$t_def['require_report'];
+					$t_custom_field['require_update'] = (bool)$t_def['require_update'];
+					$t_custom_field['require_resolved'] = (bool)$t_def['require_resolved'];
+					$t_custom_field['require_closed'] = (bool)$t_def['require_closed'];
+				}
+
+				$t_result[] = $t_custom_field;
 			}
-
-			$t_custom_field['type'] = $t_def['type'];
-			$t_custom_field['default_value'] = $t_def['default_value'];
-			$t_custom_field['possible_values'] = $t_def['possible_values'];
-			$t_custom_field['valid_regexp'] = $t_def['valid_regexp'];
-			$t_custom_field['length_min'] = (int)$t_def['length_min'];
-			$t_custom_field['length_max'] = (int)$t_def['length_max'];
-
-			if( ApiObjectFactory::$soap ) {
-				$t_custom_field['access_level_r'] = $t_def['access_level_r'];
-				$t_custom_field['access_level_rw'] = $t_def['access_level_rw'];
-				$t_custom_field['display_report'] = (int)$t_def['display_report'];
-				$t_custom_field['display_update'] = (int)$t_def['display_update'];
-				$t_custom_field['display_resolved'] = (int)$t_def['display_resolved'];
-				$t_custom_field['display_closed'] = (int)$t_def['display_closed'];
-				$t_custom_field['require_report'] = (int)$t_def['require_report'];
-				$t_custom_field['require_update'] = (int)$t_def['require_update'];
-				$t_custom_field['require_resolved'] = (int)$t_def['require_resolved'];
-				$t_custom_field['require_closed'] = (int)$t_def['require_closed'];
-			} else {
-				$t_custom_field['type'] = mci_custom_field_type_name( $t_def['type'] );
-				$t_custom_field['access_level_r'] = mci_enum_get_array_by_id( $t_def['access_level_r'], 'access_levels', $t_lang );
-				$t_custom_field['access_level_rw'] = mci_enum_get_array_by_id( $t_def['access_level_rw'], 'access_levels', $t_lang );
-				$t_custom_field['display_report'] = (bool)$t_def['display_report'];
-				$t_custom_field['display_update'] = (bool)$t_def['display_update'];
-				$t_custom_field['display_resolved'] = (bool)$t_def['display_resolved'];
-				$t_custom_field['display_closed'] = (bool)$t_def['display_closed'];
-				$t_custom_field['require_report'] = (bool)$t_def['require_report'];
-				$t_custom_field['require_update'] = (bool)$t_def['require_update'];
-				$t_custom_field['require_resolved'] = (bool)$t_def['require_resolved'];
-				$t_custom_field['require_closed'] = (bool)$t_def['require_closed'];
-			}
-
-			$t_result[] = $t_custom_field;
 		}
-	}
 
-	return $t_result;
+		return $t_result;
+	} finally {
+		project_override( $t_prev_project_id );
+	}
 }
 
 /**
@@ -890,87 +893,88 @@ function mci_project_categories( $p_project_id ) {
  * @return array|RestFault|SoapFault Array representing a ProjectAttachmentDataArray structure.
  */
 function mc_project_get_attachments( $p_username, $p_password, $p_project_id ) {
-	global $g_project_override;
-
 	$t_user_id = mci_check_login( $p_username, $p_password );
 	if( $t_user_id === false ) {
 		return mci_fault_login_failed();
 	}
 
 	$p_project_id = (int)$p_project_id;
-	$g_project_override = $p_project_id;
-
-	# Check if project documentation feature is enabled.
-	if( OFF == config_get( 'enable_project_documentation' ) || !file_is_uploading_enabled() ) {
-		return mci_fault_access_denied( $t_user_id );
-	}
-
-	if( !project_exists( $p_project_id ) ) {
-		return ApiObjectFactory::faultNotFound( 'Project \'' . $p_project_id . '\' does not exist.' );
-	}
-
-	if( !mci_has_readonly_access( $t_user_id, $p_project_id ) ) {
-		return mci_fault_access_denied( $t_user_id );
-	}
-
-	$t_admin = config_get_global( 'admin_site_threshold' );
-
-	if( $p_project_id == ALL_PROJECTS ) {
-		# Select all the projects that the user has access to
-		$t_projects = user_get_accessible_projects( $t_user_id );
-	} else {
-		# Select the specific project
-		$t_projects = array(
-			$p_project_id,
-		);
-	}
-
-	$t_projects[] = ALL_PROJECTS; # add ALL_PROJECTS to the list of projects to fetch
-
-	$t_reqd_access = config_get( 'view_proj_doc_threshold' );
-	if( is_array( $t_reqd_access ) ) {
-		if( 1 == count( $t_reqd_access ) ) {
-			$t_access_clause = '= ' . array_shift( $t_reqd_access ) . ' ';
-		} else {
-			$t_access_clause = 'IN (' . implode( ',', $t_reqd_access ) . ')';
+	$t_prev_project_id = project_override( $p_project_id );
+	try {
+		# Check if project documentation feature is enabled.
+		if( OFF == config_get( 'enable_project_documentation' ) || !file_is_uploading_enabled() ) {
+			return mci_fault_access_denied( $t_user_id );
 		}
-	} else {
-		$t_access_clause = '>= ' . $t_reqd_access;
+
+		if( !project_exists( $p_project_id ) ) {
+			return ApiObjectFactory::faultNotFound( 'Project \'' . $p_project_id . '\' does not exist.' );
+		}
+
+		if( !mci_has_readonly_access( $t_user_id, $p_project_id ) ) {
+			return mci_fault_access_denied( $t_user_id );
+		}
+
+		$t_admin = config_get_global( 'admin_site_threshold' );
+
+		if( $p_project_id == ALL_PROJECTS ) {
+			# Select all the projects that the user has access to
+			$t_projects = user_get_accessible_projects( $t_user_id );
+		} else {
+			# Select the specific project
+			$t_projects = array(
+				$p_project_id,
+			);
+		}
+
+		$t_projects[] = ALL_PROJECTS; # add ALL_PROJECTS to the list of projects to fetch
+
+		$t_reqd_access = config_get( 'view_proj_doc_threshold' );
+		if( is_array( $t_reqd_access ) ) {
+			if( 1 == count( $t_reqd_access ) ) {
+				$t_access_clause = '= ' . array_shift( $t_reqd_access ) . ' ';
+			} else {
+				$t_access_clause = 'IN (' . implode( ',', $t_reqd_access ) . ')';
+			}
+		} else {
+			$t_access_clause = '>= ' . $t_reqd_access;
+		}
+
+		$t_query = 'SELECT pft.id, pft.project_id, pft.filename, pft.file_type, pft.filesize, pft.title, pft.description, pft.date_added, pft.user_id
+			FROM {project_file} pft
+			LEFT JOIN {project} pt ON pft.project_id = pt.id
+			LEFT JOIN {project_user_list} pult
+			ON pft.project_id = pult.project_id AND pult.user_id = ' . db_param() . '
+			LEFT JOIN {user} ut ON ut.id = ' . db_param() . '
+			WHERE pft.project_id in (' . implode( ',', $t_projects ) . ') AND
+			( ( ( pt.view_state = ' . db_param() . ' OR pt.view_state is null ) AND pult.user_id is null AND ut.access_level ' . $t_access_clause . ' ) OR
+			( ( pult.user_id = ' . db_param() . ' ) AND ( pult.access_level ' . $t_access_clause . ' ) ) OR
+			( ut.access_level = ' . db_param() . ' ) )
+			ORDER BY pt.name ASC, pft.title ASC';
+
+		$t_result = db_query( $t_query, array( $t_user_id, $t_user_id, VS_PUBLIC, $t_user_id, $t_admin ) );
+		$t_num_files = db_num_rows( $t_result );
+
+		$t_attachments = array();
+		for( $i = 0; $i < $t_num_files; $i++ ) {
+			$t_row = db_fetch_array( $t_result );
+
+			$t_attachment = array();
+			$t_attachment['id'] = $t_row['id'];
+			$t_attachment['filename'] = $t_row['filename'];
+			$t_attachment['title'] = $t_row['title'];
+			$t_attachment['description'] = $t_row['description'];
+			$t_attachment['size'] = $t_row['filesize'];
+			$t_attachment['content_type'] = $t_row['file_type'];
+			$t_attachment['date_submitted'] = ApiObjectFactory::datetime( $t_row['date_added'] );
+			$t_attachment['download_url'] = mci_get_mantis_path() . 'file_download.php?file_id=' . $t_row['id'] . '&amp;type=doc';
+			$t_attachment['user_id'] = $t_row['user_id'];
+			$t_attachments[] = $t_attachment;
+		}
+
+		return $t_attachments;
+	} finally {
+		project_override( $t_prev_project_id );
 	}
-
-	$t_query = 'SELECT pft.id, pft.project_id, pft.filename, pft.file_type, pft.filesize, pft.title, pft.description, pft.date_added, pft.user_id
-		FROM {project_file} pft
-		LEFT JOIN {project} pt ON pft.project_id = pt.id
-		LEFT JOIN {project_user_list} pult
-		ON pft.project_id = pult.project_id AND pult.user_id = ' . db_param() . '
-		LEFT JOIN {user} ut ON ut.id = ' . db_param() . '
-		WHERE pft.project_id in (' . implode( ',', $t_projects ) . ') AND
-		( ( ( pt.view_state = ' . db_param() . ' OR pt.view_state is null ) AND pult.user_id is null AND ut.access_level ' . $t_access_clause . ' ) OR
-		( ( pult.user_id = ' . db_param() . ' ) AND ( pult.access_level ' . $t_access_clause . ' ) ) OR
-		( ut.access_level = ' . db_param() . ' ) )
-		ORDER BY pt.name ASC, pft.title ASC';
-
-	$t_result = db_query( $t_query, array( $t_user_id, $t_user_id, VS_PUBLIC, $t_user_id, $t_admin ) );
-	$t_num_files = db_num_rows( $t_result );
-
-	$t_attachments = array();
-	for( $i = 0; $i < $t_num_files; $i++ ) {
-		$t_row = db_fetch_array( $t_result );
-
-		$t_attachment = array();
-		$t_attachment['id'] = $t_row['id'];
-		$t_attachment['filename'] = $t_row['filename'];
-		$t_attachment['title'] = $t_row['title'];
-		$t_attachment['description'] = $t_row['description'];
-		$t_attachment['size'] = $t_row['filesize'];
-		$t_attachment['content_type'] = $t_row['file_type'];
-		$t_attachment['date_submitted'] = ApiObjectFactory::datetime( $t_row['date_added'] );
-		$t_attachment['download_url'] = mci_get_mantis_path() . 'file_download.php?file_id=' . $t_row['id'] . '&amp;type=doc';
-		$t_attachment['user_id'] = $t_row['user_id'];
-		$t_attachments[] = $t_attachment;
-	}
-
-	return $t_attachments;
 }
 
 /**
@@ -983,8 +987,6 @@ function mc_project_get_attachments( $p_username, $p_password, $p_project_id ) {
  * @return array|RestFault|SoapFault
  */
 function mc_project_get_all_subprojects( $p_username, $p_password, $p_project_id ) {
-	global $g_project_override;
-
 	$t_user_id = mci_check_login( $p_username, $p_password );
 
 	if( $t_user_id === false ) {
@@ -995,13 +997,16 @@ function mc_project_get_all_subprojects( $p_username, $p_password, $p_project_id
 		return ApiObjectFactory::faultNotFound( 'Project \'' . $p_project_id . '\' does not exist.' );
 	}
 
-	$g_project_override = $p_project_id;
+	$t_prev_project_id = project_override( $p_project_id );
+	try {
+		if( !mci_has_readonly_access( $t_user_id, $p_project_id ) ) {
+			return mci_fault_access_denied( $t_user_id );
+		}
 
-	if( !mci_has_readonly_access( $t_user_id, $p_project_id ) ) {
-		return mci_fault_access_denied( $t_user_id );
+		return user_get_all_accessible_subprojects( $t_user_id, $p_project_id );
+	} finally {
+		project_override( $t_prev_project_id );
 	}
-
-	return user_get_all_accessible_subprojects( $t_user_id, $p_project_id );
 }
 
 /**
@@ -1202,8 +1207,6 @@ function mc_project_delete( $p_username, $p_password, $p_project_id ) {
  * @return array|RestFault|SoapFault
  */
 function mc_project_get_issue_headers( $p_username, $p_password, $p_project_id, $p_page_number, $p_per_page ) {
-	global $g_project_override;
-
 	$t_user_id = mci_check_login( $p_username, $p_password );
 	if( $t_user_id === false ) {
 		return mci_fault_login_failed();
@@ -1212,29 +1215,32 @@ function mc_project_get_issue_headers( $p_username, $p_password, $p_project_id, 
 		return ApiObjectFactory::faultNotFound( 'Project \'' . $p_project_id . '\' does not exist.' );
 	}
 
-	$g_project_override = $p_project_id;
+	$t_prev_project_id = project_override( $p_project_id );
+	try {
+		if( !mci_has_readonly_access( $t_user_id, $p_project_id ) ) {
+			return mci_fault_access_denied( $t_user_id );
+		}
 
-	if( !mci_has_readonly_access( $t_user_id, $p_project_id ) ) {
-		return mci_fault_access_denied( $t_user_id );
-	}
+		$t_orig_page_number = max( $p_page_number, 1 );
+		$t_page_count = 0;
+		$t_bug_count = 0;
 
-	$t_orig_page_number = max( $p_page_number, 1 );
-	$t_page_count = 0;
-	$t_bug_count = 0;
+		$t_rows = filter_get_bug_rows( $p_page_number, $p_per_page, $t_page_count, $t_bug_count, null, $p_project_id );
+		$t_result = array();
 
-	$t_rows = filter_get_bug_rows( $p_page_number, $p_per_page, $t_page_count, $t_bug_count, null, $p_project_id );
-	$t_result = array();
+		# the page number was moved back, so we have exceeded the actual page number, see bug #12991
+		if( $t_orig_page_number > $p_page_number ) {
+			return $t_result;
+		}
 
-	# the page number was moved back, so we have exceeded the actual page number, see bug #12991
-	if( $t_orig_page_number > $p_page_number ) {
+		foreach( $t_rows as $t_issue_data ) {
+			$t_result[] = mci_issue_data_as_header_array( $t_issue_data );
+		}
+
 		return $t_result;
+	} finally {
+		project_override( $t_prev_project_id );
 	}
-
-	foreach( $t_rows as $t_issue_data ) {
-		$t_result[] = mci_issue_data_as_header_array( $t_issue_data );
-	}
-
-	return $t_result;
 }
 
 /**

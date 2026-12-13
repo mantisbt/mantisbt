@@ -53,25 +53,16 @@ class UserResetPasswordCommand extends Command {
 	private $user_id_reset;
 
 	/**
-	 * Constructor
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the data.
 	 * @throws ClientException
 	 */
-	function validate() {
+	protected function validate() {
 		# Ensure user has the required access level to reset passwords
 		if( !access_has_global_level( config_get_global( 'manage_user_threshold' ) ) ) {
 			throw new ClientException( 'Access denied to reset user password', ERROR_ACCESS_DENIED );
 		}
 
-		$this->user_id_reset = (int)$this->query( 'id', null );
+		$this->user_id_reset = helper_parse_id( $this->query( 'id' ), 'id' );
 		$this->action = $this->query( 'action', self::RESET );
 
 		# Make sure the account exists

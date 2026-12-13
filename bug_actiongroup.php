@@ -94,17 +94,14 @@ if( 0 != $f_custom_field_id ) {
 	$t_custom_field_def = custom_field_get_definition( $f_custom_field_id );
 }
 
+$t_prev_project_id = project_override_get();
+
 foreach( $f_bug_arr as $t_bug_id ) {
 	bug_ensure_exists( $t_bug_id );
 	$t_bug = bug_get( $t_bug_id, true );
 
-	if( $t_bug->project_id != helper_get_current_project() ) {
-		# in case the current project is not the same project of the bug we are viewing...
-		# ... override the current project. This to avoid problems with categories and handlers lists etc.
-		$g_project_override = $t_bug->project_id;
-		# @todo (thraxisp) the next line goes away if the cache was smarter and used project
-		config_flush_cache(); # flush the config cache so that configs are refetched
-	}
+	# Override the current project to avoid problems with categories and handlers lists etc.
+	project_override( $t_bug->project_id );
 
 	# Make sure user has access to the bug
 	access_ensure_bug_level( config_get( 'view_bug_threshold' ), $t_bug_id );
@@ -356,6 +353,8 @@ foreach( $f_bug_arr as $t_bug_id ) {
 	# Bug Action Event
 	event_signal( 'EVENT_BUG_ACTION', array( $f_action, $t_bug_id ) );
 }
+
+project_override( $t_prev_project_id );
 
 form_security_purge( $t_form_name );
 

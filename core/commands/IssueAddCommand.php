@@ -96,15 +96,6 @@ class IssueAddCommand extends Command {
 	private array $clone_info;
 
 	/**
-	 * Constructor
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the data.
 	 * @throws ClientException
 	 */
@@ -177,13 +168,10 @@ class IssueAddCommand extends Command {
 				array( $t_project_id ) );
 		}
 
-		# in case the current project is not the same project of the bug we are
-		# viewing, override the current project. This to avoid problems with
-		# categories and handlers lists etc.
-		global $g_project_override;
-		$g_project_override = $t_project_id;
+		$this->project_push_current( $t_project_id );
 
-		if( !access_has_project_level( config_get( 'report_bug_threshold' ), $t_project_id, $this->user_id ) ) {
+		$t_report_bug_threshold = $this->project_config_get( 'report_bug_threshold' );
+		if( !access_has_project_level( $t_report_bug_threshold, $t_project_id, $this->user_id ) ) {
 			throw new ClientException(
 				'User does not have access right to report issues',
 				ERROR_ACCESS_DENIED );
@@ -205,7 +193,7 @@ class IssueAddCommand extends Command {
 
 			if( $t_reporter_id != $this->user_id ) {
 				# Make sure that active user has access level required to specify a different reporter.
-				$t_specify_reporter_access_level = config_get( 'webservice_specify_reporter_on_add_access_level_threshold' );
+				$t_specify_reporter_access_level = $this->project_config_get( 'webservice_specify_reporter_on_add_access_level_threshold' );
 				if( !access_has_project_level( $t_specify_reporter_access_level, $t_project_id, $this->user_id ) ) {
 					throw new ClientException(
 						'Active user does not have access level required to specify a different issue reporter',
@@ -218,7 +206,8 @@ class IssueAddCommand extends Command {
 
 		# Prevent unauthorized users setting handler when reporting issue
 		if( $t_handler_id > 0 ) {
-			if ( !access_has_project_level( config_get( 'update_bug_assign_threshold' ) ) ) {
+			$t_update_bug_assign_threshold = $this->project_config_get( 'update_bug_assign_threshold' );
+			if ( !access_has_project_level( $t_update_bug_assign_threshold, $t_project_id ) ) {
 				throw new ClientException(
 					'User not allowed to assign issues',
 					ERROR_ACCESS_DENIED );
@@ -238,7 +227,8 @@ class IssueAddCommand extends Command {
 					array( $t_handler_id ) );
 			}
 
-			if( !access_has_project_level( config_get( 'handle_bug_threshold' ), $t_project_id, $t_handler_id ) ) {
+			$t_handle_bug_threshold = $this->project_config_get( 'handle_bug_threshold' );
+			if( !access_has_project_level( $t_handle_bug_threshold, $t_project_id, $t_handler_id ) ) {
 				throw new ClientException(
 					sprintf( "User '%d' can't be assigned issues.", $t_handler_id ),
 					ERROR_ACCESS_DENIED );
@@ -297,8 +287,9 @@ class IssueAddCommand extends Command {
 
 		$t_version_id = isset( $t_issue['version'] ) ? mci_get_version_id( $t_issue['version'], $t_project_id, 'version' ) : 0;
 		if( $t_version_id != 0 ) {
+			$t_unreleased_versions_threshold = $this->project_config_get( 'report_issues_for_unreleased_versions_threshold' );
 			if( !version_is_released( $t_version_id )
-				&& !access_has_project_level( config_get( 'report_issues_for_unreleased_versions_threshold' ) ) ) {
+				&& !access_has_project_level( $t_unreleased_versions_threshold, $t_project_id ) ) {
 				throw new ClientException(
 					'User not allowed to assign unreleased versions',
 					ERROR_INVALID_FIELD_VALUE,
@@ -314,17 +305,20 @@ class IssueAddCommand extends Command {
 		}
 
 		$t_target_version_id = isset( $t_issue['target_version'] ) ? mci_get_version_id( $t_issue['target_version'], $t_project_id, 'target_version' ) : 0;
-		if( $t_target_version_id != 0 && access_has_project_level( config_get( 'roadmap_update_threshold' ), $t_project_id, $this->user_id ) ) {
+		$t_roadmap_update_threshold = $this->project_config_get( 'roadmap_update_threshold' );
+		if( $t_target_version_id != 0 && access_has_project_level( $t_roadmap_update_threshold, $t_project_id, $this->user_id ) ) {
 			$this->issue->target_version = version_get_field( $t_target_version_id, 'version' );
 		}
 
+		$t_set_bug_sticky_threshold = $this->project_config_get( 'set_bug_sticky_threshold' );
 		if( isset( $t_issue['sticky'] ) &&
-			 access_has_project_level( config_get( 'set_bug_sticky_threshold', null, null, $t_project_id ), $t_project_id ) ) {
+			 access_has_project_level( $t_set_bug_sticky_threshold, $t_project_id ) ) {
 			$this->issue->sticky = $t_issue['sticky'];
 		}
 
+		$t_due_date_update_threshold = $this->project_config_get( 'due_date_update_threshold' );
 		if( isset( $t_issue['due_date'] ) &&
-			access_has_project_level( config_get( 'due_date_update_threshold' ), $t_project_id ) ) {
+			access_has_project_level( $t_due_date_update_threshold, $t_project_id ) ) {
 			$this->issue->due_date = strtotime( $t_issue['due_date'] );
 		} else {
 			$this->issue->due_date = date_get_null();

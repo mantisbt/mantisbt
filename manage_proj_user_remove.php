@@ -57,7 +57,7 @@ $t_data = array(
 );
 
 $t_command = new ProjectUsersDeleteCommand( $t_data );
-$t_command->validate();
+$t_command->wrapped_validate();
 
 if( 0 == $f_user_id ) {
 	# Confirm with the user

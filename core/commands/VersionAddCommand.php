@@ -22,6 +22,16 @@ use Mantis\Exceptions\ClientException;
 
 /**
  * A command that adds a project version.
+ *
+ * The command data 'query' is expected to contain:
+ * - project_id (int)
+ *
+ * The command data 'payload' is expected to contain:
+ * - name (string)
+ * - description (string)
+ * - released (bool)
+ * - obsolete (bool)
+ * - timestamp (timestamp) - e.g. 2018-05-21T15:00:00-08:00
  */
 class VersionAddCommand extends Command {
 	/**
@@ -37,28 +47,11 @@ class VersionAddCommand extends Command {
 	protected $timestamp;
 
 	/**
-	 * $p_data['query'] is expected to contain:
-	 * - project_id (int)
-	 *
-	 * $p_data['payload'] is expected to contain:
-	 * - name (string)
-	 * - description (string)
-	 * - released (bool)
-	 * - obsolete (bool)
-	 * - timestamp (timestamp) - e.g. 2018-05-21T15:00:00-08:00
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the data.
 	 * @throws ClientException
 	 */
-	function validate() {
-		$this->project_id = helper_parse_id( $this->query( 'project_id' ), 'project_id' );
+	protected function validate() {
+		$this->project_id = helper_parse_project_id( $this->query( 'project_id' ) );
 
 		if( !project_exists( $this->project_id ) ) {
 			throw new ClientException(
@@ -67,7 +60,10 @@ class VersionAddCommand extends Command {
 				array( $this->project_id ) );
 		}
 
-		if( !access_has_project_level( config_get( 'manage_project_threshold' ), $this->project_id ) ) {
+		$this->project_push_current( $this->project_id );
+
+		$t_access_level = $this->project_config_get( 'manage_project_threshold' );
+		if( !access_has_project_level( $t_access_level, $this->project_id ) ) {
 			throw new ClientException( 'Access denied to add versions', ERROR_ACCESS_DENIED );
 		}
 
@@ -90,11 +86,6 @@ class VersionAddCommand extends Command {
 	 * @return array Command response
 	 */
 	protected function process() {
-		global $g_project_override;
-
-		$t_prev_project_id = $g_project_override;
-		$g_project_override = $this->project_id;
-
 		$t_name = trim( $this->payload( 'name' ) );
 		$t_description = trim( $this->payload( 'description', '' ) );
 		$t_released = $this->payload( 'released', false );
@@ -109,10 +100,6 @@ class VersionAddCommand extends Command {
 			$t_obsolete );
 
 		$t_version = version_get( $t_version_id );
-		$t_result = array( 'version' => VersionGetCommand::VersionToArray( $t_version ) );
-
-		$g_project_override = $t_prev_project_id;
-
-		return $t_result;
+		return array( 'version' => VersionGetCommand::VersionToArray( $t_version ) );
 	}
 }

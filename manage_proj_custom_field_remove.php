@@ -57,7 +57,7 @@ $t_command = new ProjectFieldUnlinkCommand( [
 		'project_id' => $f_project_id,
 	],
 ] );
-$t_command->validate();
+$t_command->wrapped_validate();
 
 $t_definition = custom_field_get_definition( $f_field_id );
 

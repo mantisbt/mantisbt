@@ -44,7 +44,7 @@ class IssueFileDeleteCommand extends Command {
 	 *
 	 * @throws ClientException
 	 */
-	function validate() {
+	protected function validate() {
 		$this->file_id = helper_parse_id( $this->query( 'file_id' ), 'file_id' );
 		$t_file_issue_id = file_get_field( $this->file_id, 'bug_id' );
 
@@ -70,10 +70,7 @@ class IssueFileDeleteCommand extends Command {
 		}
 
 		$t_project_id = (int)bug_get_field( $this->issue_id, 'project_id' );
-		if( $t_project_id != helper_get_current_project() ) {
-			global $g_project_override;
-			$g_project_override = $t_project_id;
-		}
+		$this->project_push_current( $t_project_id );
 
 		if( bug_is_readonly( $this->issue_id ) ) {
 			throw new ClientException(
@@ -86,14 +83,16 @@ class IssueFileDeleteCommand extends Command {
 		$t_file_owner_id = file_get_field( $this->file_id, 'user_id' );
 		$t_user_id = auth_get_current_user_id();
 		$t_current_user_is_file_owner = $t_file_owner_id == $t_user_id;
-		$t_can_delete_own_attachments = config_get( 'allow_delete_own_attachments' );
+		$t_can_delete_own_attachments = $this->project_config_get( 'allow_delete_own_attachments' );
+		$t_delete_attachments_threshold = $this->project_config_get( 'delete_attachments_threshold' );
 		$t_can_delete_any_attachment = access_has_bug_level(
-			config_get( 'delete_attachments_threshold' ),
+			$t_delete_attachments_threshold,
 			$this->issue_id, $t_user_id
 		);
 
 		# User must have access to the Issue and be allowed to delete the attachment
-		if( !( access_has_bug_level( config_get( 'view_bug_threshold' ), $this->issue_id, $t_user_id )
+		$t_view_bug_threshold = $this->project_config_get( 'view_bug_threshold' );
+		if( !( access_has_bug_level( $t_view_bug_threshold, $this->issue_id, $t_user_id )
 				&& ( $t_can_delete_any_attachment
 					|| $t_can_delete_own_attachments && $t_current_user_is_file_owner
 				)

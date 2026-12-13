@@ -70,20 +70,11 @@ class ProjectAddCommand extends Command {
 	private $file_path;
 
 	/**
-	 * Constructor
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the inputs and user access level.
 	 *
 	 * @return void
 	 */
-	function validate() {
+	protected function validate() {
 		if( !access_has_global_level( config_get( 'create_project_threshold' ) ) ) {
 			throw new ClientException(
 				'Access denied to create projects',
@@ -99,14 +90,20 @@ class ProjectAddCommand extends Command {
 			);
 		}
 
-		$t_project = $this->data['payload'];
-
 		$this->name = $this->payload( 'name' );
 		$this->description = $this->payload( 'description', '' );
 		$this->inherit_global = $this->payload( 'inherit_global', true );
 		$this->file_path = $this->payload( 'file_path', '' );
-		$this->view_state = isset( $t_project['view_state'] ) ?  mci_get_project_view_state_id( $t_project['view_state'] ) : config_get( 'default_project_view_status' );
-		$this->status = isset( $t_project['status'] ) ? mci_get_project_status_id( $t_project['status'] ) : 10 /* development */;
+
+		$t_view_state = $this->payload( 'view_state' );
+		$this->view_state = is_null( $t_view_state )
+			? config_get( 'default_project_view_status' )
+			: mci_get_project_view_state_id( $t_view_state );
+
+		$t_status = $this->payload( 'status' );
+		$this->status = is_null( $t_status )
+			? 10 /* development */
+			: mci_get_project_status_id( $t_status );
 		$this->enabled = $this->payload( 'enabled', true );
 
 		if( !project_is_name_unique( $this->name ) ) {
@@ -148,7 +145,7 @@ class ProjectAddCommand extends Command {
 	 *
 	 * @return array the command result
 	 */
-	function process() {
+	protected function process() {
 		$t_project_id = project_create(
 			$this->name,
 			$this->description,
@@ -172,8 +169,7 @@ class ProjectAddCommand extends Command {
 			project_add_user( $t_project_id, $t_user_id, $t_access_level );
 		}
 
-		global $g_project_override;
-		$g_project_override = $t_project_id;
+		$this->project_push_current( $t_project_id );
 
 		event_signal( 'EVENT_MANAGE_PROJECT_CREATE', array( $t_project_id ) );
 

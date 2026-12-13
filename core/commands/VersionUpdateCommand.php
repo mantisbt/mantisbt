@@ -22,6 +22,17 @@ use Mantis\Exceptions\ClientException;
 
 /**
  * A command that updates a project version.
+ *
+ * The command data 'query' is expected to contain:
+ * - project_id (int)
+ * - version_id (int)
+ *
+ * The command data 'payload' is expected to contain:
+ * - name (string)
+ * - description (string)
+ * - released (bool)
+ * - obsolete (bool)
+ * - timestamp (timestamp) - e.g. 2018-05-21T15:00:00-08:00
  */
 class VersionUpdateCommand extends Command {
 	/**
@@ -37,28 +48,10 @@ class VersionUpdateCommand extends Command {
 	private $version_id;
 
 	/**
-	 * $p_data['query'] is expected to contain:
-	 * - project_id (int)
-	 * - version_id (int)
-	 *
-	 * $p_data['payload'] is expected to contain:
-	 * - name (string)
-	 * - description (string)
-	 * - released (bool)
-	 * - obsolete (bool)
-	 * - timestamp (timestamp) - e.g. 2018-05-21T15:00:00-08:00
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the data.
 	 */
-	function validate() {
-		$this->project_id = helper_parse_id( $this->query( 'project_id' ), 'project_id' );
+	protected function validate() {
+		$this->project_id = helper_parse_project_id( $this->query( 'project_id' ) );
 
 		if( !project_exists( $this->project_id ) ) {
 			throw new ClientException(
@@ -67,13 +60,11 @@ class VersionUpdateCommand extends Command {
 				array( $this->project_id ) );
 		}
 
-		$t_access_level = config_get(
-			'manage_project_threshold',
-			/* default */ null,
-			/* user */ null,
-			$this->project_id );
+		$this->project_push_current( $this->project_id );
+
+		$t_access_level = $this->project_config_get( 'manage_project_threshold' );
 		if( !access_has_project_level( $t_access_level, $this->project_id ) ) {
-			throw new ClientException( 'Access denied to delete version', ERROR_ACCESS_DENIED );
+			throw new ClientException( 'Access denied to update version', ERROR_ACCESS_DENIED );
 		}
 
 		$this->version_id = helper_parse_id( $this->query( 'version_id' ), 'version_id' );
@@ -97,11 +88,6 @@ class VersionUpdateCommand extends Command {
 	 * @return array Command response
 	 */
 	protected function process() {
-		global $g_project_override;
-
-		$t_prev_project_id = $g_project_override;
-		$g_project_override = $this->project_id;
-
 		if( !version_exists( $this->version_id ) ) {
 			throw new ClientException(
 				"Version with id '$this->version_id' not found",
@@ -111,8 +97,8 @@ class VersionUpdateCommand extends Command {
 
 		$t_version = version_get( $this->version_id );
 
-		$t_name = $this->payload( 'name' );
-		if( !is_null( $t_name ) ) {
+		if( $this->payload_key_exists( 'name' ) ) {
+			$t_name = $this->payload( 'name' );
 			if( is_blank( $t_name ) ) {
 				throw new ClientException(
 					"Version name can't be empty",
@@ -163,10 +149,6 @@ class VersionUpdateCommand extends Command {
 		event_signal( 'EVENT_MANAGE_VERSION_UPDATE', array( $this->version_id ) );
 
 		$t_version = version_get( $this->version_id );
-		$t_result = array( 'version' => VersionGetCommand::VersionToArray( $t_version ) );
-
-		$g_project_override = $t_prev_project_id;
-
-		return $t_result;
+		return array( 'version' => VersionGetCommand::VersionToArray( $t_version ) );
 	}
 }

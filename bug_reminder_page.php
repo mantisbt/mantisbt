@@ -59,11 +59,8 @@ require_css( 'status_config.php' );
 $f_bug_id = gpc_get_int( 'bug_id' );
 
 $t_bug = bug_get( $f_bug_id, true );
-if( $t_bug->project_id != helper_get_current_project() ) {
-	# in case the current project is not the same project of the bug we are viewing...
-	# ... override the current project. This to avoid problems with categories and handlers lists etc.
-	$g_project_override = $t_bug->project_id;
-}
+# Override the current project to avoid problems with categories and handlers lists etc.
+project_override( $t_bug->project_id );
 
 if( bug_is_readonly( $f_bug_id ) ) {
 	error_parameters( $f_bug_id );

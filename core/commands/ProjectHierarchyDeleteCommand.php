@@ -24,6 +24,10 @@ use Mantis\Exceptions\ClientException;
 
 /**
  * A command that deletes a project from the project hierarchy (subproject).
+ *
+ * The command data 'query' is expected to contain:
+ * - project_id (int)
+ * - subproject_id (int)
  */
 class ProjectHierarchyDeleteCommand extends Command {
 	/**
@@ -37,29 +41,16 @@ class ProjectHierarchyDeleteCommand extends Command {
 	private $subproject_id;
 
 	/**
-	 * Constructor
-	 *
-	 * $p_data['query'] is expected to contain:
-	 * - project_id (int)
-	 * - subproject_id (int)
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the data.
 	 */
-	function validate() {
+	protected function validate() {
 		if ( config_get_global( 'subprojects_enabled' ) == OFF ) {
 			throw new ClientException(
 				'Project hierarchy (subprojects) is disabled',
 				ERROR_PROJECT_HIERARCHY_DISABLED );
 		}
 
-		$this->project_id = helper_parse_id( $this->query( 'project_id' ), 'project_id' );
+		$this->project_id = helper_parse_project_id( $this->query( 'project_id' ) );
 		if( !project_exists( $this->project_id ) ) {
 			throw new ClientException(
 				"Project '$this->project_id' not found",
@@ -67,8 +58,9 @@ class ProjectHierarchyDeleteCommand extends Command {
 				array( $this->project_id ) );
 		}
 
+		$this->project_push_current( $this->project_id );
 
-		$this->subproject_id = helper_parse_id( $this->query( 'subproject_id' ), 'subproject_id' );
+		$this->subproject_id = helper_parse_project_id( $this->query( 'subproject_id' ), 'subproject_id' );
 		if( !project_exists( $this->subproject_id ) ) {
 			throw new ClientException(
 				"Project '$this->subproject_id' not found",
@@ -76,8 +68,10 @@ class ProjectHierarchyDeleteCommand extends Command {
 				array( $this->subproject_id ) );
 		}
 
-		if( !access_has_project_level( config_get( 'manage_project_threshold' ), $this->project_id ) ||
-			!access_has_project_level( config_get( 'manage_project_threshold' ), $this->subproject_id ) ) {
+		$t_project_access_level = $this->project_config_get( 'manage_project_threshold' );
+		$t_subproject_access_level = config_get( 'manage_project_threshold', null, NO_USER, $this->subproject_id );
+		if( !access_has_project_level( $t_project_access_level, $this->project_id ) ||
+			!access_has_project_level( $t_subproject_access_level, $this->subproject_id ) ) {
 			throw new ClientException(
 				'Access denied to delete subprojects',
 				ERROR_ACCESS_DENIED );
@@ -97,14 +91,6 @@ class ProjectHierarchyDeleteCommand extends Command {
 	 * @return array Command response
 	 */
 	protected function process() {
-		if( $this->project_id != helper_get_current_project() ) {
-			# in case the current project is not the same project of the bug we are
-			# viewing, override the current project. This to avoid problems with
-			# categories and handlers lists etc.
-			global $g_project_override;
-			$g_project_override = $this->project_id;
-		}
-
 		project_hierarchy_remove( $this->subproject_id, $this->project_id );
 
 		return array();

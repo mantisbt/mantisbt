@@ -25,6 +25,19 @@ use Mantis\Exceptions\ClientException;
 
 /**
  * A command that updates a project.
+ *
+ * The command data 'query' is expected to contain:
+ * - id (int)
+ *
+ * The command data 'payload' is expected to contain a subset of the following fields:
+ * - id (int)
+ * - name (string)
+ * - description (string)
+ * - view_state (int)
+ * - inherit_global (int)
+ * - status (int)
+ * - enabled (int)
+ * - file_path (string)
  */
 class ProjectUpdateCommand extends Command {
 	/**
@@ -82,43 +95,15 @@ class ProjectUpdateCommand extends Command {
 	private $file_path;
 
 	/**
-	 * Constructor
-	 *
-	 * $p_data['query'] is expected to contain:
-	 * - id (int)
-	 *
-	 * $p_data['payload'] is expected to a subset of the following fields:
-	 * - id (int)
-	 * - name (string)
-	 * - description (string)
-	 * - view_state (int)
-	 * - inherit_global (int)
-	 * - status (int)
-	 * - enabled (int)
-	 * - file_path (string)
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the inputs and access level.
 	 *
 	 * @throws ClientException
 	 */
 	protected function validate() {
-		$this->id = (int)$this->query( 'id' );
-		if( $this->id == ALL_PROJECTS || $this->id < 1 ) {
-			throw new ClientException(
-				'Project id is invalid',
-				ERROR_INVALID_FIELD_VALUE,
-				array( 'id' ) );
-		}
+		$this->id = helper_parse_project_id( $this->query( 'id' ), 'id' );
 
-		$t_project = $this->data['payload'];
-		if( isset( $t_project['id'] ) && (int)$t_project['id'] != $this->id ) {
+		$t_payload_id = $this->payload( 'id' );
+		if( !is_null( $t_payload_id ) && (int)$t_payload_id != $this->id ) {
 			throw new ClientException(
 				'Project id in payload does not match id in query',
 				ERROR_INVALID_FIELD_VALUE,
@@ -132,11 +117,10 @@ class ProjectUpdateCommand extends Command {
 				array( $this->id ) );
 		}
 
-		global $g_project_override;
-		$g_project_override = $this->id;
+		$this->project_push_current( $this->id );
 
-		$t_user_id = auth_get_current_user_id();
-		if( !access_has_project_level( config_get( 'manage_project_threshold', null, $t_user_id, $this->id ) ) ) {
+		$t_manage_project_threshold = $this->project_config_get( 'manage_project_threshold' );
+		if( !access_has_project_level( $t_manage_project_threshold, $this->id ) ) {
 			throw new ClientException(
 				'Access denied to update project',
 				ERROR_ACCESS_DENIED );

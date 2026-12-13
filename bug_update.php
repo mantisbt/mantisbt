@@ -98,9 +98,7 @@ $f_update_type = gpc_get_string( 'action_type', BUG_UPDATE_TYPE_NORMAL );
 
 $t_current_user_id = auth_get_current_user_id();
 
-if( helper_get_current_project() != $t_existing_bug->project_id ) {
-	$g_project_override = $t_existing_bug->project_id;
-}
+project_override( $t_existing_bug->project_id );
 
 $t_updated_bug = clone $t_existing_bug;
 

@@ -105,7 +105,7 @@ if( $f_master_bug_id > 0 ) {
 	if( $t_bug->project_id != helper_get_current_project() ) {
 		# in case the current project is not the same project of the bug we are viewing...
 		# ... override the current project. This to avoid problems with categories and handlers lists etc.
-		$g_project_override = $t_bug->project_id;
+		project_override( $t_bug->project_id );
 		$t_changed_project = true;
 	} else {
 		$t_changed_project = false;
