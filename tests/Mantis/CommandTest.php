@@ -639,6 +639,102 @@ class CommandTest extends MantisCoreBase {
 	}
 
 	/**
+	 * process() run via wrapped_process() is in the project context that
+	 * validate() left via wrapped_validate(), as with execute(), while the
+	 * caller's project override is restored in between and after.
+	 *
+	 * @return void
+	 */
+	public function testWrappedProcessUsesProjectPushedByValidate() {
+		project_override( 1 );
+
+		$t_command = $this->createCommand(
+			[],
+			function( $p_command ) {
+				$p_command->public_project_push_current( 2 );
+				$p_command->public_project_push_current( 3 );
+			},
+			function( $p_command ) {
+				return [
+					'override' => project_override_get(),
+					'threshold' => $p_command->public_project_config_get( 'manage_project_threshold' ),
+				];
+			}
+		);
+
+		$t_command->wrapped_validate();
+		$this->assertSame( 1, project_override_get() );
+
+		$t_result = $t_command->wrapped_process();
+		$this->assertSame( 3, $t_result['override'] );
+		$this->assertSame(
+			config_get( 'manage_project_threshold', null, NO_USER, 3 ),
+			$t_result['threshold'] );
+		$this->assertSame( 1, project_override_get() );
+	}
+
+	/**
+	 * process() run via wrapped_process() has no pushed project when
+	 * validate() didn't leave one.
+	 *
+	 * @return void
+	 */
+	public function testWrappedProcessWithNothingPushedByValidate() {
+		project_override( 1 );
+
+		$t_command = $this->createCommand(
+			[],
+			function( $p_command ) {
+				$p_command->public_project_push_current( 2 );
+				$p_command->public_project_pop_current();
+			},
+			function( $p_command ) {
+				return [ 'override' => project_override_get() ];
+			}
+		);
+
+		$t_command->wrapped_validate();
+		$t_result = $t_command->wrapped_process();
+
+		$this->assertSame( 1, $t_result['override'] );
+		$this->assertSame( 1, project_override_get() );
+
+		$this->expectException( ServiceException::class );
+		$t_command->public_project_config_get( 'manage_project_threshold' );
+	}
+
+	/**
+	 * A real command that pushes its project in validate() and depends on it
+	 * in process() works via wrapped_validate() and wrapped_process().
+	 *
+	 * @return void
+	 */
+	public function testRealCommandViaWrappedValidateAndProcess() {
+		self::login();
+
+		$t_issue_data = new \BugData();
+		$t_issue_data->project_id = 1;
+		$t_issue_data->summary = __CLASS__ . ': test issue ' . rand( 1, 1000000 );
+		$t_issue_data->description = 'Test issue for wrapped command execution';
+		$t_issue_data->category_id = 1;
+		$t_issue_id = $t_issue_data->create();
+
+		$t_saved_override = project_override( null );
+		try {
+			$t_command = new \IssueViewPageCommand( [ 'query' => [ 'id' => $t_issue_id ] ] );
+			$t_command->wrapped_validate();
+			$this->assertNull( project_override_get() );
+
+			$t_result = $t_command->wrapped_process();
+			$this->assertSame( $t_issue_id, (int)$t_result['issue']['id'] );
+			$this->assertNull( project_override_get() );
+		} finally {
+			project_override( $t_saved_override );
+			bug_delete( $t_issue_id );
+		}
+	}
+
+	/**
 	 * wrapped_validate() pops all projects it pushed when validate() throws.
 	 *
 	 * @return void

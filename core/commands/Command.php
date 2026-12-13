@@ -60,6 +60,14 @@ abstract class Command
 	private $project_overrides_stack = [];
 
 	/**
+	 * The project that validate(), run via wrapped_validate(), left pushed,
+	 * for wrapped_process() to push again for process(); null if none.
+	 *
+	 * @var int|null
+	 */
+	private $wrapped_project_id = null;
+
+	/**
 	 * Command constructor taking in all required data to execute the command.
 	 *
 	 * @param array $p_data The command data, with the following optional
@@ -265,8 +273,11 @@ abstract class Command
 	 *   shows a confirmation, then calls execute() or wrapped_process().
 	 *
 	 * It calls this command's validate() and then, even if validation throws,
-	 * pops all projects it pushed via project_push_current(), so the project
-	 * override is restored.
+	 * pops all projects it pushed via project_push_current(), so the caller's
+	 * project override is restored. If validation succeeds, the project that
+	 * was current when validate() completed is remembered, and
+	 * wrapped_process() makes it current again for process(), as execute()
+	 * would.
 	 *
 	 * Unlike execute(), it does not check that the user is authenticated:
 	 * the wrapping command's execute(), or the calling page, takes care of that.
@@ -275,8 +286,14 @@ abstract class Command
 	 * @throws ClientException
 	 */
 	public function wrapped_validate() {
+		$this->wrapped_project_id = null;
+
 		try {
 			$this->validate();
+
+			if( !empty( $this->project_overrides_stack ) ) {
+				$this->wrapped_project_id = project_override_get();
+			}
 		} finally {
 			$this->project_pop_all();
 		}
@@ -293,12 +310,11 @@ abstract class Command
 	 *   wrapped_validate(), e.g. an action page that validates the request,
 	 *   shows a confirmation, then processes it.
 	 *
-	 * It calls this command's process() and then, even if processing throws,
-	 * pops all projects it pushed via project_push_current(), so the project
-	 * override is restored.
-	 *
-	 * Projects pushed by validate() are already popped by wrapped_validate(),
-	 * so they are not current while process() runs.
+	 * If validate() left a project pushed, that project is pushed again, so
+	 * that process() runs in the same project context as with execute(),
+	 * including project_config_get(). After process() completes, or throws,
+	 * all pushed projects are popped, so the caller's project override is
+	 * restored.
 	 *
 	 * Unlike execute(), it does not check that the user is authenticated:
 	 * the wrapping command's execute(), or the calling page, takes care of that.
@@ -308,6 +324,10 @@ abstract class Command
 	 */
 	public function wrapped_process() {
 		try {
+			if( $this->wrapped_project_id !== null ) {
+				$this->project_push_current( $this->wrapped_project_id );
+			}
+
 			return $this->process();
 		} finally {
 			$this->project_pop_all();
