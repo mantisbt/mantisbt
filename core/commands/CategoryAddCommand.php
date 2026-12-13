@@ -47,9 +47,10 @@ class CategoryAddCommand extends Command {
 		if( $this->project_id != ALL_PROJECTS && !project_exists( $this->project_id ) ) {
 			throw new ClientException( "Project '$this->project_id' not found", ERROR_PROJECT_NOT_FOUND, [ $this->project_id ] );
 		}
-		helper_set_current_project( $this->project_id );
 
-		$t_manage_project_threshold = config_get( 'manage_project_threshold' );
+		$this->project_push_current( $this->project_id );
+
+		$t_manage_project_threshold = $this->project_config_get( 'manage_project_threshold' );
 		if( !access_has_project_level( $t_manage_project_threshold, $this->project_id ) ) {
 			throw new ClientException( 'Access denied to add categories', ERROR_ACCESS_DENIED );
 		}
