@@ -29,7 +29,7 @@ class UserTokenDeleteCommand extends Command {
 	private $user_id;
 
 	/**
-	 * @var integer The token id.
+	 * @var int The token id.
 	 */
 	private $token_id;
 

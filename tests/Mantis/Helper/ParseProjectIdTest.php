@@ -41,9 +41,9 @@ final class ParseProjectIdTest extends MantisCoreBase {
 	/**
 	 * Valid project ids are returned as integers.
 	 *
-	 * @param string  $p_function   The helper function to call.
-	 * @param mixed   $p_project_id The id to parse.
-	 * @param integer $p_expected   The expected project id.
+	 * @param string $p_function   The helper function to call.
+	 * @param mixed  $p_project_id The id to parse.
+	 * @param int    $p_expected   The expected project id.
 	 * @return void
 	 *
 	 * @dataProvider providerValid
@@ -70,9 +70,9 @@ final class ParseProjectIdTest extends MantisCoreBase {
 	/**
 	 * Missing, non-numeric and out of range ids are rejected.
 	 *
-	 * @param string  $p_function      The helper function to call.
-	 * @param mixed   $p_project_id    The id to parse.
-	 * @param integer $p_expected_code The expected error code.
+	 * @param string $p_function      The helper function to call.
+	 * @param mixed  $p_project_id    The id to parse.
+	 * @param int    $p_expected_code The expected error code.
 	 * @return void
 	 *
 	 * @dataProvider providerInvalid

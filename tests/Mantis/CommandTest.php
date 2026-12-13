@@ -32,7 +32,7 @@ use Mantis\Exceptions\ServiceException;
  */
 class CommandTest extends MantisCoreBase {
 	/**
-	 * @var integer|null Project override before each test, restored after it.
+	 * @var int|null Project override before each test, restored after it.
 	 */
 	private $saved_project_override;
 

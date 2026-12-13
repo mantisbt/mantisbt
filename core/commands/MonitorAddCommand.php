@@ -32,7 +32,7 @@ use Mantis\Exceptions\ClientException;
  */
 class MonitorAddCommand extends Command {
 	/**
-	 * @var integer
+	 * @var int
 	 */
 	private $issueId;
 

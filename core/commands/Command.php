@@ -190,9 +190,9 @@ abstract class Command
 	 * Projects still pushed when execute() completes, or throws, are popped
 	 * automatically, so the project override is always restored.
 	 *
-	 * @param integer $p_project_id The project id to make current.
+	 * @param int $p_project_id The project id to make current.
 	 *
-	 * @return integer|null The previous project override, or null if none was set.
+	 * @return int|null The previous project override, or null if none was set.
 	 */
 	protected function project_push_current( $p_project_id ) {
 		$t_previous = project_override( $p_project_id );
@@ -205,9 +205,9 @@ abstract class Command
 	 * Restores the project override saved by the last project_push_current()
 	 * call, via project_override(). Does nothing if nothing was pushed.
 	 *
-	 * @return integer|null The project override after the pop, which is the
-	 *                      restored one, or the unchanged current one if
-	 *                      nothing was pushed; null if no override is set.
+	 * @return int|null The project override after the pop, which is the
+	 *                  restored one, or the unchanged current one if
+	 *                  nothing was pushed; null if no override is set.
 	 */
 	protected function project_pop_current() {
 		if( empty( $this->project_stack ) ) {

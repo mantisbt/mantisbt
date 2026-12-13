@@ -71,10 +71,10 @@ use Mantis\Exceptions\ServiceException;
  *
  * The config cache is flushed only when the project override changes.
  *
- * @param integer|null $p_project_id The project id to make current, or null
- *                                   to clear the override.
+ * @param int|null $p_project_id The project id to make current, or null
+ *                               to clear the override.
  *
- * @return integer|null The previous project override, or null if none was set.
+ * @return int|null The previous project override, or null if none was set.
  *
  * @access public
  */
@@ -95,7 +95,7 @@ function project_override( $p_project_id ) {
 /**
  * Gets the current project override.
  *
- * @return integer|null The project override, or null if none is set.
+ * @return int|null The project override, or null if none is set.
  *
  * @access public
  */
