@@ -127,7 +127,6 @@ if( $t_multiple_projects ) {
 	$t_project_id = ALL_PROJECTS;
 	$t_projects[ALL_PROJECTS] = ALL_PROJECTS;
 }
-# override the project if necessary
 # Override the current project to avoid problems with categories and handlers lists etc.
 project_override( $t_project_id );
 

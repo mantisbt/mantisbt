@@ -124,7 +124,7 @@ $t_result = $t_cmd->execute();
 
 # The command restores the project override when done, so set it for the
 # rest of the page, which is rendered in the context of the issue's project.
-project_override( $t_bug->project_id );
+$t_view_inc_prev_project_id = project_override( $t_bug->project_id );
 
 $t_issue = $t_result['issue'];
 $t_issue_view = $t_result['issue_view'];
@@ -872,6 +872,8 @@ if( $t_flags['history_show'] && $f_history ) {
 }
 
 layout_page_end();
+
+project_override( $t_view_inc_prev_project_id );
 
 /**
  * Return formatted string with all the details on the requested relationship.

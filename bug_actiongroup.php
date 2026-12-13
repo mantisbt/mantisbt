@@ -94,6 +94,8 @@ if( 0 != $f_custom_field_id ) {
 	$t_custom_field_def = custom_field_get_definition( $f_custom_field_id );
 }
 
+$t_prev_project_id = project_override_get();
+
 foreach( $f_bug_arr as $t_bug_id ) {
 	bug_ensure_exists( $t_bug_id );
 	$t_bug = bug_get( $t_bug_id, true );
@@ -351,6 +353,8 @@ foreach( $f_bug_arr as $t_bug_id ) {
 	# Bug Action Event
 	event_signal( 'EVENT_BUG_ACTION', array( $f_action, $t_bug_id ) );
 }
+
+project_override( $t_prev_project_id );
 
 form_security_purge( $t_form_name );
 

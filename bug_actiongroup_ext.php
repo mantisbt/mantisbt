@@ -95,6 +95,8 @@ foreach( $f_bug_arr as $t_key => $t_bug_id ) {
 
 $t_failed_ids = array();
 
+$t_prev_project_id = project_override_get();
+
 foreach( $t_projects_bugs as $t_project_id => $t_bugs ) {
 	project_override( $t_project_id );
 	foreach( $t_bugs as $t_bug_id ) {
@@ -111,7 +113,7 @@ foreach( $t_projects_bugs as $t_project_id => $t_bugs ) {
 	}
 }
 
-project_override( null );
+project_override( $t_prev_project_id );
 
 form_security_purge( $t_form_name );
 
