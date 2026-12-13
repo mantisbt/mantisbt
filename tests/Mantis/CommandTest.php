@@ -390,8 +390,8 @@ class CommandTest extends MantisCoreBase {
 	}
 
 	/**
-	 * project_pop_current() does nothing, not even flushing the config cache,
-	 * when nothing was pushed, including after all pushes were popped.
+	 * project_pop_current() does nothing when nothing was pushed, including
+	 * after all pushes were popped.
 	 *
 	 * @return void
 	 */
@@ -399,11 +399,8 @@ class CommandTest extends MantisCoreBase {
 		project_override( 7 );
 		$t_command = $this->createCommand( [] );
 
-		$GLOBALS['g_cache_config']['command_test_sentinel'] = true;
 		$t_command->public_project_pop_current();
 		$this->assertSame( 7, project_override_get() );
-		$this->assertTrue( isset( $GLOBALS['g_cache_config']['command_test_sentinel'] ) );
-		unset( $GLOBALS['g_cache_config']['command_test_sentinel'] );
 
 		$t_command->public_project_push_current( 8 );
 		$t_command->public_project_pop_current();
@@ -412,30 +409,47 @@ class CommandTest extends MantisCoreBase {
 	}
 
 	/**
-	 * Both project_push_current() and project_pop_current() flush the
-	 * config cache when they change the project override, and only then.
+	 * project_push_current() and project_pop_current() switch the project
+	 * that project_config_get() reads from, without reloading the config
+	 * cache.
 	 *
 	 * @return void
 	 */
-	public function testProjectPushPopFlushConfigCache() {
-		project_override( null );
-		$t_command = $this->createCommand( [] );
+	public function testProjectPushPopSwitchConfigWithoutCacheReload() {
+		self::login();
+		$t_option = 'manage_project_threshold';
+		$t_project_id = 1;
+		$t_project_value = 63;
 
-		$GLOBALS['g_cache_config']['command_test_sentinel'] = true;
-		$t_command->public_project_push_current( 2 );
-		$this->assertFalse( isset( $GLOBALS['g_cache_config']['command_test_sentinel'] ) );
+		$t_had_value = config_is_set_in_database( $t_option, ALL_USERS, $t_project_id );
+		$t_old_value = config_get( $t_option, null, ALL_USERS, $t_project_id );
+		$t_old_override = project_override( null );
+		config_set( $t_option, $t_project_value, ALL_USERS, $t_project_id );
 
-		$GLOBALS['g_cache_config']['command_test_sentinel'] = true;
-		$t_command->public_project_pop_current();
-		$this->assertFalse( isset( $GLOBALS['g_cache_config']['command_test_sentinel'] ) );
+		try {
+			$t_all_projects_value = config_get( $t_option, null, NO_USER, ALL_PROJECTS );
+			$this->assertTrue( $GLOBALS['g_cache_filled'] );
 
-		# Pushing and popping the current project doesn't change the override
-		project_override( 3 );
-		$GLOBALS['g_cache_config']['command_test_sentinel'] = true;
-		$t_command->public_project_push_current( 3 );
-		$t_command->public_project_pop_current();
-		$this->assertTrue( isset( $GLOBALS['g_cache_config']['command_test_sentinel'] ) );
-		unset( $GLOBALS['g_cache_config']['command_test_sentinel'] );
+			$t_command = $this->createCommand( [] );
+			$t_command->public_project_push_current( $t_project_id );
+			$this->assertSame( $t_project_value, (int)$t_command->public_project_config_get( $t_option ) );
+
+			$t_command->public_project_push_current( ALL_PROJECTS );
+			$this->assertEquals( $t_all_projects_value, $t_command->public_project_config_get( $t_option ) );
+
+			$t_command->public_project_pop_current();
+			$this->assertSame( $t_project_value, (int)$t_command->public_project_config_get( $t_option ) );
+
+			$this->assertTrue( $GLOBALS['g_cache_filled'], 'config cache was reloaded' );
+		} finally {
+			project_override( $t_old_override );
+
+			if( $t_had_value ) {
+				config_set( $t_option, $t_old_value, ALL_USERS, $t_project_id );
+			} else {
+				config_delete( $t_option, ALL_USERS, $t_project_id );
+			}
+		}
 	}
 
 	/**
@@ -531,8 +545,8 @@ class CommandTest extends MantisCoreBase {
 	}
 
 	/**
-	 * execute() leaves the project override, and the config cache, alone
-	 * when nothing was pushed or everything pushed was already popped.
+	 * execute() leaves the project override alone when nothing was pushed or
+	 * everything pushed was already popped.
 	 *
 	 * @return void
 	 */
@@ -546,7 +560,6 @@ class CommandTest extends MantisCoreBase {
 			function( $p_command ) {
 				$p_command->public_project_push_current( 5 );
 				$p_command->public_project_pop_current();
-				$GLOBALS['g_cache_config']['command_test_sentinel'] = true;
 				return [];
 			}
 		);
@@ -554,8 +567,6 @@ class CommandTest extends MantisCoreBase {
 		$t_command->execute();
 
 		$this->assertSame( 4, project_override_get() );
-		$this->assertTrue( isset( $GLOBALS['g_cache_config']['command_test_sentinel'] ) );
-		unset( $GLOBALS['g_cache_config']['command_test_sentinel'] );
 	}
 
 	/**
@@ -867,27 +878,16 @@ class CommandTest extends MantisCoreBase {
 	}
 
 	/**
-	 * project_override() flushes the config cache only when the override
-	 * changes.
+	 * project_override() doesn't flush the config cache, since cached values
+	 * are keyed by project.
 	 *
 	 * @return void
 	 */
-	public function testProjectOverrideFlushesConfigCacheOnlyOnChange() {
+	public function testProjectOverrideKeepsConfigCache() {
 		project_override( 2 );
 
 		$GLOBALS['g_cache_config']['command_test_sentinel'] = true;
-		project_override( 2 );
-		project_override( '2' );
-		$this->assertTrue( isset( $GLOBALS['g_cache_config']['command_test_sentinel'] ) );
-
 		project_override( 3 );
-		$this->assertFalse( isset( $GLOBALS['g_cache_config']['command_test_sentinel'] ) );
-
-		$GLOBALS['g_cache_config']['command_test_sentinel'] = true;
-		project_override( null );
-		$this->assertFalse( isset( $GLOBALS['g_cache_config']['command_test_sentinel'] ) );
-
-		$GLOBALS['g_cache_config']['command_test_sentinel'] = true;
 		project_override( null );
 		$this->assertTrue( isset( $GLOBALS['g_cache_config']['command_test_sentinel'] ) );
 		unset( $GLOBALS['g_cache_config']['command_test_sentinel'] );

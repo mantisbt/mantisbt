@@ -69,8 +69,6 @@ use Mantis\Exceptions\ServiceException;
  * rather than the user's current project. For example, to work on an issue
  * in the context of its project.
  *
- * The config cache is flushed only when the project override changes.
- *
  * @param int|null $p_project_id The project id to make current, or null
  *                               to clear the override.
  *
@@ -81,13 +79,8 @@ use Mantis\Exceptions\ServiceException;
 function project_override( $p_project_id ) {
 	global $g_project_override;
 
-	$t_old_project_id = $g_project_override === null ? null : (int)$g_project_override;
-	$t_new_project_id = $p_project_id === null ? null : (int)$p_project_id;
-
-	if( $t_new_project_id !== $t_old_project_id ) {
-		$g_project_override = $t_new_project_id;
-		config_flush_cache();
-	}
+	$t_old_project_id = project_override_get();
+	$g_project_override = $p_project_id === null ? null : (int)$p_project_id;
 
 	return $t_old_project_id;
 }
