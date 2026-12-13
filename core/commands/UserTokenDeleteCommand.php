@@ -40,7 +40,7 @@ class UserTokenDeleteCommand extends Command {
 	/**
 	 * Validate the data.
 	 */
-	function validate() {
+	protected function validate() {
 		$t_current_user_id = auth_get_current_user_id();
 		$t_token_id = $this->query( 'id' );
 		$this->user_id = (int)$this->query( 'user_id', $t_current_user_id );
@@ -90,7 +90,7 @@ class UserTokenDeleteCommand extends Command {
 	 * 
 	 * @return array Command response
 	 */
-	function process() {
+	protected function process() {
 		$t_token_id = $this->query( 'id' );
 		api_token_revoke( $t_token_id, $this->user_id );
 		return [];

@@ -97,7 +97,7 @@ class ProjectUsersGetCommand extends Command {
 	/**
 	 * Validate the data.
 	 */
-	function validate() {
+	protected function validate() {
 		$this->user_id = auth_get_current_user_id();
 		$this->project_id = (int)$this->query( 'id' );
 		$this->access_level = (int)$this->query( 'access_level' );

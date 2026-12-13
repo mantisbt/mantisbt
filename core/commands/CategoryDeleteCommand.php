@@ -36,7 +36,7 @@ class CategoryDeleteCommand extends Command {
 	 * @throws ClientException If the project or category is unavailable, access
 	 *                         is denied, or the category cannot be deleted.
 	 */
-	public function validate() {
+	protected function validate() {
 		$t_project_id = $this->query( 'project_id' );
 		$this->project_id = $t_project_id == ALL_PROJECTS ? ALL_PROJECTS : helper_parse_id( $t_project_id, 'project_id' );
 		if( $this->project_id != ALL_PROJECTS && !project_exists( $this->project_id ) ) {
@@ -70,7 +70,7 @@ class CategoryDeleteCommand extends Command {
 	 *
 	 * @return array An empty response.
 	 */
-	public function process() {
+	protected function process() {
 		category_remove( $this->category_id, $this->option( 'new_category_id', 0 ) );
 		category_cache_flush( $this->project_id );
 		return [];

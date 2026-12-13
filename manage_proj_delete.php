@@ -60,7 +60,7 @@ $t_data = array(
 );
 
 $t_command = new ProjectDeleteCommand( $t_data );
-$t_command->validate();
+$t_command->wrapped_validate();
 
 $t_message = sprintf( lang_get( 'project_delete_msg' ),
 	string_attribute( project_get_name( $f_project_id ) ),

@@ -61,7 +61,7 @@ class UserGetCommand extends Command {
 	/**
 	 * Validate the data.
 	 */
-	function validate() {
+	protected function validate() {
 		$t_current_user_id = auth_get_current_user_id();
 		$t_user_id = $this->query( 'user_id', null );
 		if( !is_null( $t_user_id ) && $t_user_id <= 0 ) {

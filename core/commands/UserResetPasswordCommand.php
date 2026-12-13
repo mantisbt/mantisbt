@@ -65,7 +65,7 @@ class UserResetPasswordCommand extends Command {
 	 * Validate the data.
 	 * @throws ClientException
 	 */
-	function validate() {
+	protected function validate() {
 		# Ensure user has the required access level to reset passwords
 		if( !access_has_global_level( config_get_global( 'manage_user_threshold' ) ) ) {
 			throw new ClientException( 'Access denied to reset user password', ERROR_ACCESS_DENIED );

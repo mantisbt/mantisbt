@@ -92,7 +92,7 @@ class IssueFileAddCommand extends Command
 	 *
 	 * @throws ClientException
 	 */
-	function validate() {
+	protected function validate() {
 		$t_issue_id = helper_parse_issue_id( $this->query( 'issue_id' ) );
 
 		$this->issue = bug_get( $t_issue_id, true );

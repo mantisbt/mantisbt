@@ -45,7 +45,7 @@ class ProjectDeleteCommand extends Command {
 	 * @return void
 	 * @throws ClientException
 	 */
-	function validate() {
+	protected function validate() {
 		$this->id = helper_parse_id( $this->query( 'id' ), 'project_id' );
 		if( !project_exists( $this->id ) ) {
 			throw new ClientException(

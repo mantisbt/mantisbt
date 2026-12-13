@@ -72,7 +72,7 @@ class IssueViewPageCommand extends Command {
 	 *
 	 * @throws ClientException
 	 */
-	function validate() {
+	protected function validate() {
 		$t_issue_id = $this->query( 'id' );
 		bug_ensure_exists( $t_issue_id );
 		$this->project_push_current( bug_get_field( $t_issue_id, 'project_id' ) );

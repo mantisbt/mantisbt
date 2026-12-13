@@ -53,7 +53,7 @@ class IssueRelationshipDeleteCommand extends Command {
 	/**
 	 * Validate the data.
 	 */
-	function validate() {
+	protected function validate() {
 		$t_issue_id = helper_parse_issue_id( $this->query( 'issue_id' ) );
 		$t_relationship_id = helper_parse_id( $this->query( 'relationship_id' ), 'relationship_id' );
 

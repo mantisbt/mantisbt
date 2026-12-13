@@ -57,7 +57,7 @@ class VersionAddCommand extends Command {
 	 * Validate the data.
 	 * @throws ClientException
 	 */
-	function validate() {
+	protected function validate() {
 		$this->project_id = helper_parse_id( $this->query( 'project_id' ), 'project_id' );
 
 		if( !project_exists( $this->project_id ) ) {

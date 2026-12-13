@@ -241,6 +241,66 @@ abstract class Command
 	}
 
 	/**
+	 * Validates the command without processing it.
+	 *
+	 * This method should be used in two cases:
+	 * - By a command that wraps another command, from the wrapping command's
+	 *   validate() method.
+	 * - By a caller that needs to confirm with the user after validation and
+	 *   before processing, e.g. an action page that validates the request,
+	 *   shows a confirmation, then calls execute() or wrapped_process().
+	 *
+	 * It calls this command's validate() and then, even if validation throws,
+	 * pops all projects it pushed via project_push_current(), so the project
+	 * override is restored.
+	 *
+	 * Unlike execute(), it does not check that the user is authenticated:
+	 * the wrapping command's execute(), or the calling page, takes care of that.
+	 *
+	 * @return void
+	 * @throws ClientException
+	 */
+	public function wrapped_validate() {
+		try {
+			$this->validate();
+		} finally {
+			$this->project_pop_all();
+		}
+	}
+
+	/**
+	 * Processes the command after it was validated by wrapped_validate().
+	 *
+	 * This method should be used in two cases:
+	 * - By a command that wraps another command, from the wrapping command's
+	 *   process() method, after calling wrapped_validate() from its
+	 *   validate() method.
+	 * - By a caller that confirmed with the user after calling
+	 *   wrapped_validate(), e.g. an action page that validates the request,
+	 *   shows a confirmation, then processes it.
+	 *
+	 * It calls this command's process() and then, even if processing throws,
+	 * pops all projects it pushed via project_push_current(), so the project
+	 * override is restored.
+	 *
+	 * Projects pushed by validate() are already popped by wrapped_validate(),
+	 * so they are not current while process() runs.
+	 *
+	 * Unlike execute(), it does not check that the user is authenticated:
+	 * the wrapping command's execute(), or the calling page, takes care of that.
+	 *
+	 * @return array The results of the command processing.
+	 * @throws ClientException
+	 */
+	public function wrapped_process() {
+		try {
+			return $this->process();
+		} finally {
+			$this->project_pop_all();
+		}
+	}
+
+	/**
 	 * Pops all projects pushed by project_push_current(), restoring the
 	 * project override from before the first push via project_override().
 	 * Does nothing if nothing was pushed.

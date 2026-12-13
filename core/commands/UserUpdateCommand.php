@@ -116,7 +116,7 @@ class UserUpdateCommand extends Command {
 	 *
 	 * @throws ClientException
 	 */
-	function validate() {
+	protected function validate() {
 		# Get id of target user
 		$this->user_id = helper_parse_id( $this->query( 'user_id' ), 'user_id' );
 

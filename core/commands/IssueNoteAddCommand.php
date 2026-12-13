@@ -111,7 +111,7 @@ class IssueNoteAddCommand extends Command {
 	/**
 	 * Validate the data.
 	 */
-	function validate() {
+	protected function validate() {
 		# Validate issue note type
 		$t_type = $this->payload( 'type', 'note' );
 		switch( $t_type ) {

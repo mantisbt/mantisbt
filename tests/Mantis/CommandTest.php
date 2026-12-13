@@ -594,6 +594,105 @@ class CommandTest extends MantisCoreBase {
 	}
 
 	/**
+	 * A wrapping command calling wrapped_validate() and wrapped_process()
+	 * from its own validate() and process() gets the wrapped command's
+	 * result, and its own project override is restored after each call.
+	 *
+	 * @return void
+	 */
+	public function testWrappedValidateAndProcessRestoreWrappingProject() {
+		self::login();
+		project_override( null );
+
+		$t_inner = $this->createCommand(
+			[],
+			function( $p_command ) {
+				$p_command->public_project_push_current( 3 );
+			},
+			function( $p_command ) {
+				$p_command->public_project_push_current( 4 );
+				return [ 'inner_override' => project_override_get() ];
+			}
+		);
+
+		$t_outer = $this->createCommand(
+			[],
+			function( $p_command ) use ( $t_inner ) {
+				$p_command->public_project_push_current( 2 );
+				$t_inner->wrapped_validate();
+				$GLOBALS['command_test_after_validate'] = project_override_get();
+			},
+			function( $p_command ) use ( $t_inner ) {
+				$t_result = $t_inner->wrapped_process();
+				$t_result['outer_override'] = project_override_get();
+				return $t_result;
+			}
+		);
+
+		$t_result = $t_outer->execute();
+
+		$this->assertSame( 2, $GLOBALS['command_test_after_validate'] );
+		unset( $GLOBALS['command_test_after_validate'] );
+		$this->assertSame( 4, $t_result['inner_override'] );
+		$this->assertSame( 2, $t_result['outer_override'] );
+		$this->assertNull( project_override_get() );
+	}
+
+	/**
+	 * wrapped_validate() pops all projects it pushed when validate() throws.
+	 *
+	 * @return void
+	 */
+	public function testWrappedValidatePopsAllPushedProjectsOnException() {
+		project_override( 1 );
+
+		$t_command = $this->createCommand(
+			[],
+			function( $p_command ) {
+				$p_command->public_project_push_current( 2 );
+				$p_command->public_project_push_current( 3 );
+				throw new \RuntimeException( 'validation failed' );
+			}
+		);
+
+		try {
+			$t_command->wrapped_validate();
+			$this->fail( 'Expected exception was not thrown' );
+		} catch( \RuntimeException $e ) {
+			$this->assertSame( 'validation failed', $e->getMessage() );
+		}
+
+		$this->assertSame( 1, project_override_get() );
+	}
+
+	/**
+	 * wrapped_process() pops all projects it pushed when process() throws.
+	 *
+	 * @return void
+	 */
+	public function testWrappedProcessPopsAllPushedProjectsOnException() {
+		project_override( null );
+
+		$t_command = $this->createCommand(
+			[],
+			null,
+			function( $p_command ) {
+				$p_command->public_project_push_current( 2 );
+				throw new \RuntimeException( 'processing failed' );
+			}
+		);
+
+		try {
+			$t_command->wrapped_process();
+			$this->fail( 'Expected exception was not thrown' );
+		} catch( \RuntimeException $e ) {
+			$this->assertSame( 'processing failed', $e->getMessage() );
+		}
+
+		$this->assertNull( project_override_get() );
+	}
+
+	/**
 	 * project_pop_current() returns the project override after the pop:
 	 * the restored one, or the unchanged current one when nothing was pushed.
 	 *

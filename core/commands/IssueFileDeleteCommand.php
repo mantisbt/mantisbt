@@ -44,7 +44,7 @@ class IssueFileDeleteCommand extends Command {
 	 *
 	 * @throws ClientException
 	 */
-	function validate() {
+	protected function validate() {
 		$this->file_id = helper_parse_id( $this->query( 'file_id' ), 'file_id' );
 		$t_file_issue_id = file_get_field( $this->file_id, 'bug_id' );
 

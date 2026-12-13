@@ -69,13 +69,13 @@ $t_data = [
 	],
 ];
 $t_command = new CategoryDeleteCommand( $t_data );
-$t_command->validate();
+$t_command->wrapped_validate();
 
 # Confirm with the user
 helper_ensure_confirmed( sprintf( lang_get( 'category_delete_confirm_msg' ), string_attribute( $t_name ) ),
 	lang_get( 'delete_category_button' ) );
 
-$t_command->process();
+$t_command->wrapped_process();
 
 form_security_purge( 'manage_proj_cat_delete' );
 

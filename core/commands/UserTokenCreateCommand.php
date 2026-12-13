@@ -52,7 +52,7 @@ class UserTokenCreateCommand extends Command {
 	 *
 	 * @throws ClientException
 	 */
-	function validate() {
+	protected function validate() {
 		// acting user id
 		$t_current_user_id = auth_get_current_user_id();
 
@@ -127,7 +127,7 @@ class UserTokenCreateCommand extends Command {
 	 *
 	 * @throws ClientException
 	 */
-	function process() {
+	protected function process() {
 		$t_token_result = api_token_create( $this->name, $this->user_id, /* return_id */ true );
 
 		return array(

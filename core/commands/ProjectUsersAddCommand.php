@@ -71,7 +71,7 @@ class ProjectUsersAddCommand extends Command {
 	 * @return void
 	 * @throws ClientException
 	 */
-	function validate() {
+	protected function validate() {
 		$t_project = $this->payload( 'project' );
 		if( is_null( $t_project ) ) {
 			throw new ClientException( 'Project not specified', ERROR_EMPTY_FIELD, array( 'project' ) );

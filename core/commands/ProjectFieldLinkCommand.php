@@ -38,7 +38,7 @@ class ProjectFieldLinkCommand extends Command {
 	/**
 	 * Validate the data.
 	 */
-	function validate() {
+	protected function validate() {
 		$this->project_id = helper_parse_id( $this->query( 'project_id' ), 'project_id' );
 		$this->field_id = helper_parse_id( $this->query( 'field_id' ), 'field_id' );
 
@@ -69,7 +69,7 @@ class ProjectFieldLinkCommand extends Command {
 	 *
 	 * @return array
 	 */
-	function process() {
+	protected function process() {
 		if( !custom_field_is_linked( $this->field_id, $this->project_id ) ) {
 			custom_field_link( $this->field_id, $this->project_id );
 		}

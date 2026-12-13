@@ -60,7 +60,7 @@ class ConfigsGetCommand extends Command {
 	/**
 	 * Validate the data.
 	 */
-	function validate() {
+	protected function validate() {
 		$this->options = $this->query( 'option' );
 		if( !is_array( $this->options ) ) {
 			$this->options = array( $this->options );

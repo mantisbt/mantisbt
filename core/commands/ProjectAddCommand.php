@@ -83,7 +83,7 @@ class ProjectAddCommand extends Command {
 	 *
 	 * @return void
 	 */
-	function validate() {
+	protected function validate() {
 		if( !access_has_global_level( config_get( 'create_project_threshold' ) ) ) {
 			throw new ClientException(
 				'Access denied to create projects',
@@ -148,7 +148,7 @@ class ProjectAddCommand extends Command {
 	 *
 	 * @return array the command result
 	 */
-	function process() {
+	protected function process() {
 		$t_project_id = project_create(
 			$this->name,
 			$this->description,

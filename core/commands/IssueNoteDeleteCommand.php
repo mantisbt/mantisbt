@@ -49,7 +49,7 @@ class IssueNoteDeleteCommand extends Command {
 	/**
 	 * Validate the data.
 	 */
-	function validate() {
+	protected function validate() {
         $this->id = $this->query( 'id' );
 
         if( (int)$this->id < 1 ) {

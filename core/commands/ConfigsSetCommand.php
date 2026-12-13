@@ -56,7 +56,7 @@ class ConfigsSetCommand extends Command {
 	 * @return void
 	 * @throws ClientException
 	 */
-	function validate() {
+	protected function validate() {
 		$t_current_user_id = auth_get_current_user_id();
 
 		// verify that user has appropriate access level to set configuration via database

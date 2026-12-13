@@ -55,7 +55,7 @@ class IssueFileGetCommand extends Command {
 	 *
 	 * @throws ClientException
 	 */
-	function validate() {
+	protected function validate() {
 		$this->issue_id = helper_parse_issue_id( $this->query( 'issue_id' ) );
 		$this->user_id = auth_get_current_user_id();
 

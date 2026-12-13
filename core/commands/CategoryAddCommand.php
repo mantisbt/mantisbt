@@ -41,7 +41,7 @@ class CategoryAddCommand extends Command {
 	 * @throws ClientException If the project is unavailable, access is denied,
 	 *                         or the category name is invalid.
 	 */
-	function validate() {
+	protected function validate() {
 		$t_project_id = $this->query( 'project_id' );
 		$this->project_id = $t_project_id == ALL_PROJECTS ? ALL_PROJECTS : helper_parse_id( $t_project_id, 'project_id' );
 

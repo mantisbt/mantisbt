@@ -52,7 +52,7 @@ class ProjectHierarchyDeleteCommand extends Command {
 	/**
 	 * Validate the data.
 	 */
-	function validate() {
+	protected function validate() {
 		if ( config_get_global( 'subprojects_enabled' ) == OFF ) {
 			throw new ClientException(
 				'Project hierarchy (subprojects) is disabled',

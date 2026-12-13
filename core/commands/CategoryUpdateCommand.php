@@ -43,7 +43,7 @@ class CategoryUpdateCommand extends Command {
 	 * @throws ClientException If the project or category is unavailable, or
 	 *                         access is denied.
 	 */
-	function validate() {
+	protected function validate() {
 		$t_project_id = $this->query( 'project_id' );
 		$this->project_id = $t_project_id == ALL_PROJECTS ? ALL_PROJECTS : helper_parse_id( $t_project_id, 'project_id' );
 		if( $this->project_id != ALL_PROJECTS && !project_exists( $this->project_id ) ) {
