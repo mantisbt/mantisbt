@@ -911,6 +911,36 @@ function helper_parse_issue_id( $p_issue_id, $p_field_name = 'issue_id' ) {
 }
 
 /**
+ * Parse project id of a specific project.
+ *
+ * @param mixed  $p_project_id The id to parse.
+ * @param string $p_field_name The field name.
+ *
+ * @return int The project id.
+ * @throws ClientException Project is not specified or invalid, including ALL_PROJECTS.
+ */
+function helper_parse_project_id( $p_project_id, $p_field_name = 'project_id' ) {
+	return helper_parse_id( $p_project_id, $p_field_name );
+}
+
+/**
+ * Parse project id of a specific project or ALL_PROJECTS.
+ *
+ * @param mixed  $p_project_id The id to parse.
+ * @param string $p_field_name The field name.
+ *
+ * @return int The project id, or ALL_PROJECTS.
+ * @throws ClientException Project is not specified or invalid.
+ */
+function helper_parse_project_id_or_all( $p_project_id, $p_field_name = 'project_id' ) {
+	if( is_numeric( $p_project_id ) && (int)$p_project_id === ALL_PROJECTS ) {
+		return ALL_PROJECTS;
+	}
+
+	return helper_parse_project_id( $p_project_id, $p_field_name );
+}
+
+/**
  * Return a link's attributes based on Mantis Config.
  *
  * Depending on $p_return_array parameter, return value will either be

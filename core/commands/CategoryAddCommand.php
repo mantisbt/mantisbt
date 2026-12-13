@@ -42,8 +42,7 @@ class CategoryAddCommand extends Command {
 	 *                         or the category name is invalid.
 	 */
 	protected function validate() {
-		$t_project_id = $this->query( 'project_id' );
-		$this->project_id = $t_project_id == ALL_PROJECTS ? ALL_PROJECTS : helper_parse_id( $t_project_id, 'project_id' );
+		$this->project_id = helper_parse_project_id_or_all( $this->query( 'project_id' ) );
 
 		if( $this->project_id != ALL_PROJECTS && !project_exists( $this->project_id ) ) {
 			throw new ClientException( "Project '$this->project_id' not found", ERROR_PROJECT_NOT_FOUND, [ $this->project_id ] );

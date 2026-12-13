@@ -34,6 +34,11 @@ class MonitorAddCommand extends Command {
 	/**
 	 * @var integer
 	 */
+	private $issueId;
+
+	/**
+	 * @var integer
+	 */
 	private $projectId;
 
 	/**
@@ -58,9 +63,9 @@ class MonitorAddCommand extends Command {
 	 * Validate the data.
 	 */
 	protected function validate() {
-		$t_issue_id = helper_parse_issue_id( $this->query( 'issue_id' ) );
+		$this->issueId = helper_parse_issue_id( $this->query( 'issue_id' ) );
 
-		$this->projectId = bug_get_field( $t_issue_id, 'project_id' );
+		$this->projectId = bug_get_field( $this->issueId, 'project_id' );
 		$this->project_push_current( $this->projectId );
 		$t_logged_in_user = auth_get_current_user_id();
 
@@ -86,7 +91,7 @@ class MonitorAddCommand extends Command {
 			$t_monitor_bug = $this->project_config_get( 'monitor_bug_threshold' );
 
 			if( $t_logged_in_user == $t_user_id ) {
-				if( !access_has_bug_level( $t_monitor_bug, $t_issue_id, $t_user_id ) ) {
+				if( !access_has_bug_level( $t_monitor_bug, $this->issueId, $t_user_id ) ) {
 					throw new ClientException( 'access denied', ERROR_ACCESS_DENIED );
 				}
 			} else {
@@ -95,7 +100,7 @@ class MonitorAddCommand extends Command {
 				}
 
 				$t_monitor_add_others = $this->project_config_get( 'monitor_add_others_bug_threshold' );
-				if( !access_has_bug_level( $t_monitor_add_others, $t_issue_id, $t_logged_in_user ) ) {
+				if( !access_has_bug_level( $t_monitor_add_others, $this->issueId, $t_logged_in_user ) ) {
 					throw new ClientException( 'access denied', ERROR_ACCESS_DENIED );
 				}
 			}
@@ -111,7 +116,7 @@ class MonitorAddCommand extends Command {
 	 */
 	protected function process() {
 		foreach( $this->userIdsToAdd as $t_user_id ) {
-			bug_monitor( $this->query( 'issue_id' ), $t_user_id );
+			bug_monitor( $this->issueId, $t_user_id );
 		}
 
 		return array();

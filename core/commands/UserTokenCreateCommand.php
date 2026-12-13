@@ -57,7 +57,7 @@ class UserTokenCreateCommand extends Command {
 		$t_current_user_id = auth_get_current_user_id();
 
 		// user is to create token for
-		$this->user_id = $this->query( 'user_id' );
+		$this->user_id = helper_parse_id( $this->query( 'user_id' ), 'user_id' );
 
 		// any user can create a token for themselves, but further checks are needed to
 		// create tokens for other users.

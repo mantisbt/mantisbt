@@ -58,7 +58,7 @@ class VersionUpdateCommand extends Command {
 	 * Validate the data.
 	 */
 	protected function validate() {
-		$this->project_id = helper_parse_id( $this->query( 'project_id' ), 'project_id' );
+		$this->project_id = helper_parse_project_id( $this->query( 'project_id' ) );
 
 		if( !project_exists( $this->project_id ) ) {
 			throw new ClientException(

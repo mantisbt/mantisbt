@@ -66,10 +66,7 @@ class ConfigsGetCommand extends Command {
 			$this->options = array( $this->options );
 		}
 
-		$this->project_id = $this->query( 'project_id' );
-		if( is_null( $this->project_id ) ) {
-			$this->project_id = ALL_PROJECTS;
-		}
+		$this->project_id = helper_parse_project_id_or_all( $this->query( 'project_id', ALL_PROJECTS ) );
 	
 		if( $this->project_id != ALL_PROJECTS && !project_exists( $this->project_id ) ) {
 			throw new ClientException(
@@ -78,10 +75,15 @@ class ConfigsGetCommand extends Command {
 				array( $this->project_id ) );
 		}
 	
-		$this->user_id = $this->query( 'user_id' );
-		if( is_null( $this->user_id ) ) {
+		$t_user_id = $this->query( 'user_id' );
+		if( is_null( $t_user_id ) ) {
 			$this->user_id = auth_get_current_user_id();
 		} else {
+			# ALL_USERS (0) is valid, to get configs that apply to all users
+			$this->user_id = is_numeric( $t_user_id ) && (int)$t_user_id === ALL_USERS
+				? ALL_USERS
+				: helper_parse_id( $t_user_id, 'user_id' );
+
 			if( $this->user_id != ALL_USERS &&
 			$this->user_id != auth_get_current_user_id() &&
 			!current_user_is_administrator() ) {

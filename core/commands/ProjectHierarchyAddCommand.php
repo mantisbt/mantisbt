@@ -66,7 +66,7 @@ class ProjectHierarchyAddCommand extends Command {
 				ERROR_PROJECT_HIERARCHY_DISABLED );
 		}
 
-		$this->project_id = helper_parse_id( $this->query( 'project_id' ), 'project_id' );
+		$this->project_id = helper_parse_project_id( $this->query( 'project_id' ) );
 		if( !project_exists( $this->project_id ) ) {
 			throw new ClientException(
 				"Project '$this->project_id' not found",

@@ -42,11 +42,7 @@ class IssueDeleteCommand extends Command {
 	 * Validate the data.
 	 */
 	protected function validate() {
-		$this->id = $this->query( 'id' );
-
-		if( (int)$this->id < 1 ) {
-			throw new ClientException( "'id' must be >= 1", ERROR_INVALID_FIELD_VALUE, array( 'id' ) );
-		}
+		$this->id = helper_parse_issue_id( $this->query( 'id' ), 'id' );
 
 		if( !bug_exists( $this->id ) ) {
 			throw new ClientException(

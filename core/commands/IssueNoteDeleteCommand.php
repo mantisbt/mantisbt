@@ -50,16 +50,12 @@ class IssueNoteDeleteCommand extends Command {
 	 * Validate the data.
 	 */
 	protected function validate() {
-        $this->id = $this->query( 'id' );
-
-        if( (int)$this->id < 1 ) {
-            throw new ClientException( "'id' must be >= 1", ERROR_INVALID_FIELD_VALUE, array( 'id' ) );
-        }
+        $this->id = helper_parse_id( $this->query( 'id' ), 'id' );
 
         bugnote_ensure_exists( $this->id );
 
-        $this->issueId = bugnote_get_field( $this->id, 'bug_id' );
-        if( $this->query_key_exists( 'issue_id' ) && $this->query( 'issue_id' ) != $this->issueId ) {
+        $this->issueId = (int)bugnote_get_field( $this->id, 'bug_id' );
+        if( $this->query_key_exists( 'issue_id' ) && helper_parse_issue_id( $this->query( 'issue_id' ) ) !== $this->issueId ) {
             throw new ClientException( "Issue note doesn't belong to issue", ERROR_INVALID_FIELD_VALUE, array( 'id' ) );
         }
 

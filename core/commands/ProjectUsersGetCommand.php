@@ -99,7 +99,7 @@ class ProjectUsersGetCommand extends Command {
 	 */
 	protected function validate() {
 		$this->user_id = auth_get_current_user_id();
-		$this->project_id = (int)$this->query( 'id' );
+		$this->project_id = helper_parse_project_id( $this->query( 'id' ), 'id' );
 		$this->access_level = (int)$this->query( 'access_level' );
 		$this->page = (int)$this->query( 'page', 1 );
 		$this->page_size = (int)$this->query( 'page_size', 50 );

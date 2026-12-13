@@ -67,7 +67,7 @@ class ProjectHierarchyUpdateCommand extends Command {
 				ERROR_PROJECT_HIERARCHY_DISABLED );
 		}
 
-		$this->project_id = helper_parse_id( $this->query( 'project_id' ), 'project_id' );
+		$this->project_id = helper_parse_project_id( $this->query( 'project_id' ) );
 		if( !project_exists( $this->project_id ) ) {
 			throw new ClientException(
 				"Project '$this->project_id' not found",
@@ -77,7 +77,7 @@ class ProjectHierarchyUpdateCommand extends Command {
 
 		$this->project_push_current( $this->project_id );
 
-		$this->subproject_id = helper_parse_id( $this->query( 'subproject_id' ), 'subproject_id' );
+		$this->subproject_id = helper_parse_project_id( $this->query( 'subproject_id' ), 'subproject_id' );
 		if( !project_exists( $this->subproject_id ) ) {
 			throw new ClientException(
 				"Project '$this->subproject_id' not found",

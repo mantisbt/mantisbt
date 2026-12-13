@@ -59,6 +59,13 @@ use Mantis\Exceptions\ClientException;
  */
 class IssueViewPageCommand extends Command {
 	/**
+	 * The issue id.
+	 *
+	 * @var int
+	 */
+	private $issue_id;
+
+	/**
 	 * Constructor
 	 *
 	 * @param array $p_data The command data.
@@ -73,12 +80,12 @@ class IssueViewPageCommand extends Command {
 	 * @throws ClientException
 	 */
 	protected function validate() {
-		$t_issue_id = $this->query( 'id' );
-		bug_ensure_exists( $t_issue_id );
-		$this->project_push_current( bug_get_field( $t_issue_id, 'project_id' ) );
+		$this->issue_id = helper_parse_issue_id( $this->query( 'id' ), 'id' );
+		bug_ensure_exists( $this->issue_id );
+		$this->project_push_current( bug_get_field( $this->issue_id, 'project_id' ) );
 
 		$t_view_bug_threshold = $this->project_config_get( 'view_bug_threshold' );
-		access_ensure_bug_level( $t_view_bug_threshold, $t_issue_id );
+		access_ensure_bug_level( $t_view_bug_threshold, $this->issue_id );
 	}
 
 	/**
@@ -93,7 +100,7 @@ class IssueViewPageCommand extends Command {
 		$t_anonymous_user = current_user_is_anonymous();
 
 		$t_user_id = auth_get_current_user_id();
-		$t_issue_id = $this->query( 'id' );
+		$t_issue_id = $this->issue_id;
 		$t_issue_readonly = $t_force_readonly || bug_is_readonly( $t_issue_id );
 
 		ApiObjectFactory::$soap = false;

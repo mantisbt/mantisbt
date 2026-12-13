@@ -29,6 +29,11 @@ class UserTokenDeleteCommand extends Command {
 	private $user_id;
 
 	/**
+	 * @var integer The token id.
+	 */
+	private $token_id;
+
+	/**
 	 * Constructor
 	 *
 	 * @param array $p_data The command data.
@@ -42,8 +47,8 @@ class UserTokenDeleteCommand extends Command {
 	 */
 	protected function validate() {
 		$t_current_user_id = auth_get_current_user_id();
-		$t_token_id = $this->query( 'id' );
-		$this->user_id = (int)$this->query( 'user_id', $t_current_user_id );
+		$this->token_id = helper_parse_id( $this->query( 'id' ), 'id' );
+		$this->user_id = helper_parse_id( $this->query( 'user_id', $t_current_user_id ), 'user_id' );
 
 		// any user can create a token for themselves, but only an admin can create for other users.
 		if( $t_current_user_id != $this->user_id ) {
@@ -73,14 +78,14 @@ class UserTokenDeleteCommand extends Command {
 			);
 		}
 
-		$t_row = api_token_get( $t_token_id );
+		$t_row = api_token_get( $this->token_id );
 
 		// Return not found if token doesn't exist or target user doesn't own token with specified id.
 		if( $t_row === false || (int)$t_row['user_id'] != $this->user_id ) {
 			throw new ClientException(
 				"Token doesn't exist",
 				ERROR_USER_TOKEN_NOT_FOUND,
-				array( $t_token_id )
+				array( $this->token_id )
 			);
 		}
 	}
@@ -91,8 +96,7 @@ class UserTokenDeleteCommand extends Command {
 	 * @return array Command response
 	 */
 	protected function process() {
-		$t_token_id = $this->query( 'id' );
-		api_token_revoke( $t_token_id, $this->user_id );
+		api_token_revoke( $this->token_id, $this->user_id );
 		return [];
 	}
 }

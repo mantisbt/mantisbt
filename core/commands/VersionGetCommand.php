@@ -61,7 +61,7 @@ class VersionGetCommand extends Command {
 	 * @throws ClientException
 	 */
 	protected function validate() {
-		$this->project_id = helper_parse_id( $this->query( 'project_id' ), 'project_id' );
+		$this->project_id = helper_parse_project_id( $this->query( 'project_id' ) );
 
 		if( !project_exists( $this->project_id ) ) {
 			throw new ClientException(
@@ -76,13 +76,10 @@ class VersionGetCommand extends Command {
 			throw new ClientException( 'Access denied to get versions', ERROR_ACCESS_DENIED );
 		}
 
-		$this->version_id = $this->query( 'version_id' );
+		$t_version_id = $this->query( 'version_id' );
+		$this->version_id = is_null( $t_version_id ) ? null : helper_parse_id( $t_version_id, 'version_id' );
 
 		if( !is_null( $this->version_id ) ) {
-			if( is_blank( $this->version_id ) ) {
-				throw new ClientException( 'Invalid version name', ERROR_EMPTY_FIELD, array( 'id' ) );
-			}
-			
 			if( !version_exists( $this->version_id ) ) {
 				throw new ClientException( 'Version not found', ERROR_VERSION_NOT_FOUND, array( $this->version_id ) );
 			}

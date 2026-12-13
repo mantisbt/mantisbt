@@ -60,7 +60,7 @@ class TagDetachCommand extends Command {
 	 */
 	protected function validate() {
 		$this->issue_id = helper_parse_issue_id( $this->query( 'issue_id' ) );
-		$this->tag_id = $this->query( 'tag_id' );
+		$this->tag_id = helper_parse_id( $this->query( 'tag_id' ), 'tag_id' );
 		$this->user_id = auth_get_current_user_id();
 		bug_ensure_exists( $this->issue_id );
 
@@ -69,13 +69,6 @@ class TagDetachCommand extends Command {
 
 		if( !access_has_bug_level( $t_tag_detach_threshold, $this->issue_id, $this->user_id ) ) {
 			throw new ClientException( 'Access denied to detach tags', ERROR_ACCESS_DENIED );
-		}
-
-		if( !is_numeric( $this->tag_id ) ) {
-			throw new ClientException(
-				sprintf( "Invalid tag id '%s'", $this->tag_id ),
-				ERROR_INVALID_FIELD_VALUE,
-				array( 'tag_id' ) );
 		}
 
 		tag_ensure_exists( $this->tag_id );
