@@ -24,6 +24,13 @@ use Mantis\Exceptions\ClientException;
 
 /**
  * A command that updates a project in the project hierarchy (subproject).
+ *
+ * The command data 'query' is expected to contain:
+ * - project_id (int)
+ * - subproject_id (int)
+ *
+ * The command data 'payload' is expected to contain:
+ * - inherit_parent (bool)
  */
 class ProjectHierarchyUpdateCommand extends Command {
 	/**
@@ -40,22 +47,6 @@ class ProjectHierarchyUpdateCommand extends Command {
 	 * @var boolean
 	 */
 	private $inherit_parent;
-
-	/**
-	 * Constructor
-	 *
-	 * $p_data['query'] is expected to contain:
-	 * - project_id (int)
-	 * - subproject_id (int)
-	 *
-	 * $p_data['payload'] is expected to contain:
-	 * - inherit_parent (bool)
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
 
 	/**
 	 * Validate the data.

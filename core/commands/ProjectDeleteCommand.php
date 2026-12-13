@@ -20,24 +20,15 @@ use Mantis\Exceptions\ClientException;
 
 /**
  * A command that deletes a project.
+ *
+ * The command data 'query' is expected to contain:
+ * - id (int)
  */
 class ProjectDeleteCommand extends Command {
 	/**
 	 * @var integer id of project to delete
 	 */
 	private $id;
-
-	/**
-	 * Constructor
-	 *
-	 * $p_data['query'] is expected to contain:
-	 * - id (int)
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
 
 	/**
 	 * Validate the inputs and user access level.

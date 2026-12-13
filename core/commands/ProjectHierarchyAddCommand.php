@@ -28,6 +28,13 @@ use Mantis\Exceptions\ClientException;
 
 /**
  * A command that adds a project to the project hierarchy (subproject).
+ *
+ * The command data 'query' is expected to contain:
+ * - project_id (int)
+ *
+ * The command data 'payload' is expected to contain:
+ * - project (array)
+ * - inherit_parent (bool)
  */
 class ProjectHierarchyAddCommand extends Command {
 	/**
@@ -39,22 +46,6 @@ class ProjectHierarchyAddCommand extends Command {
 	 * @var integer
 	 */
 	private $subproject_id;
-
-	/**
-	 * Constructor
-	 *
-	 * $p_data['query'] is expected to contain:
-	 * - project_id (int)
-	 *
-	 * $p_data['payload'] is expected to contain:
-	 * - project (array)
-	 * - inherit_parent (bool)
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
 
 	/**
 	 * Validate the data.

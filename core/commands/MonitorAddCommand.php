@@ -28,7 +28,16 @@ require_api( 'user_api.php' );
 use Mantis\Exceptions\ClientException;
 
 /**
- * A command that adds user to monitor an issue.
+ * A command that adds users to monitor an issue.
+ *
+ * The command data 'query' is expected to contain:
+ * - issue_id (int)
+ *
+ * The command data 'payload' is expected to contain:
+ * - users (array of users) - optional, defaults to the current user. Each user
+ *   is an array having a key value for id or name or real_name or
+ *   name_or_realname. id takes first priority, name second, real_name third,
+ *   name_or_realname fourth.
  */
 class MonitorAddCommand extends Command {
 	/**
@@ -45,19 +54,6 @@ class MonitorAddCommand extends Command {
 	 * @var array array of user ids to add to monitor list of the issue
 	 */
 	private $userIdsToAdd;
-
-	/**
-	 * $p_data['payload'] is expected to contain:
-	 * - issue_id
-	 * - users (array of users) each user as
-	 *   - an array having a key value for id or name or real_name or name_or_realname.
-	 *     id takes first priority, name second, real_name third, name_or_realname fourth.
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
 
 	/**
 	 * Validate the data.

@@ -39,15 +39,6 @@ class UserTokenCreateCommand extends Command {
 	private string $name;
 
 	/**
-	 * Constructor
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
-
-	/**
 	 * Validate the data.
 	 *
 	 * @throws ClientException

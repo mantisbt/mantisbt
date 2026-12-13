@@ -24,6 +24,10 @@ use Mantis\Exceptions\ClientException;
 
 /**
  * A command that deletes a project from the project hierarchy (subproject).
+ *
+ * The command data 'query' is expected to contain:
+ * - project_id (int)
+ * - subproject_id (int)
  */
 class ProjectHierarchyDeleteCommand extends Command {
 	/**
@@ -35,19 +39,6 @@ class ProjectHierarchyDeleteCommand extends Command {
 	 * @var integer
 	 */
 	private $subproject_id;
-
-	/**
-	 * Constructor
-	 *
-	 * $p_data['query'] is expected to contain:
-	 * - project_id (int)
-	 * - subproject_id (int)
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
 
 	/**
 	 * Validate the data.
@@ -68,7 +59,6 @@ class ProjectHierarchyDeleteCommand extends Command {
 		}
 
 		$this->project_push_current( $this->project_id );
-
 
 		$this->subproject_id = helper_parse_project_id( $this->query( 'subproject_id' ), 'subproject_id' );
 		if( !project_exists( $this->subproject_id ) ) {

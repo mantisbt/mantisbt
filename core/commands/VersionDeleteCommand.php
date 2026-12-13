@@ -22,7 +22,11 @@ require_api( 'version_api.php' );
 use Mantis\Exceptions\ClientException;
 
 /**
- * A command that adds a project version.
+ * A command that deletes a project version.
+ *
+ * The command data 'query' is expected to contain:
+ * - project_id (int)
+ * - version_id (int)
  */
 class VersionDeleteCommand extends Command {
 	/**
@@ -36,24 +40,6 @@ class VersionDeleteCommand extends Command {
 	 * @var integer
 	 */
 	private $version_id;
-
-	/**
-	 * $p_data['query'] is expected to contain:
-	 * - project_id (int)
-	 * - version_id (int)
-	 *
-	 * $p_data['payload'] is expected to contain:
-	 * - name (string)
-	 * - description (string)
-	 * - released (bool)
-	 * - obsolete (bool)
-	 * - timestamp (timestamp) - e.g. 2018-05-21T15:00:00-08:00
-	 *
-	 * @param array $p_data The command data.
-	 */
-	function __construct( array $p_data ) {
-		parent::__construct( $p_data );
-	}
 
 	/**
 	 * Validate the data.
