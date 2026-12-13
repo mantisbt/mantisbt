@@ -31,16 +31,25 @@ use Mantis\Exceptions\ServiceException;
 abstract class Command
 {
 	/**
-	 * This is the data for the command.  Modelled after the REST
-	 * it has the following sub-arrays:
-	 * 'query' - an array of url and query string parameters.
-	 * 'payload' - the payload
-	 * 'options' - options specified by the internal codebase and not
-	 *             as part of the request.
+	 * The url and query string parameters, modelled after REST.
 	 *
-	 * @var array The input data for the command.
+	 * @var array
 	 */
-	protected $data;
+	protected $query;
+
+	/**
+	 * The request payload, modelled after REST.
+	 *
+	 * @var array
+	 */
+	protected $payload;
+
+	/**
+	 * Options specified by the internal codebase, not part of the request.
+	 *
+	 * @var array
+	 */
+	protected $options;
 
 	/**
 	 * Stack of project overrides saved by project_push_current(), to be
@@ -53,13 +62,13 @@ abstract class Command
 	/**
 	 * Command constructor taking in all required data to execute the command.
 	 *
-	 * @param array $p_data The command data.
+	 * @param array $p_data The command data, with the following optional
+	 *                      sub-arrays: 'query', 'payload' and 'options'.
 	 */
 	function __construct( array $p_data ) {
-		$this->data = $p_data;
-		$this->data['query']   ??= [];
-		$this->data['payload'] ??= [];
-		$this->data['options'] ??= [];
+		$this->query   = $p_data['query'] ?? [];
+		$this->payload = $p_data['payload'] ?? [];
+		$this->options = $p_data['options'] ?? [];
 	}
 
 	/**
@@ -87,8 +96,8 @@ abstract class Command
 	 * @return mixed The option value or its default.
 	 */
 	public function option( $p_name, $p_default = null ) {
-		if( isset( $this->data['options'][$p_name] ) ) {
-			return $this->data['options'][$p_name];
+		if( isset( $this->options[$p_name] ) ) {
+			return $this->options[$p_name];
 		}
 
 		return $p_default;
@@ -103,8 +112,8 @@ abstract class Command
 	 * @return mixed The payload field value or its default.
 	 */
 	public function payload( $p_name, $p_default = null ) {
-		if( isset( $this->data['payload'][$p_name] ) ) {
-			return $this->data['payload'][$p_name];
+		if( isset( $this->payload[$p_name] ) ) {
+			return $this->payload[$p_name];
 		}
 
 		return $p_default;
@@ -119,8 +128,8 @@ abstract class Command
 	 * @return mixed The field value or its default.
 	 */
 	public function query( $p_name, $p_default = null ) {
-		if( isset( $this->data['query'][$p_name] ) ) {
-			return $this->data['query'][$p_name];
+		if( isset( $this->query[$p_name] ) ) {
+			return $this->query[$p_name];
 		}
 
 		return $p_default;
@@ -134,7 +143,7 @@ abstract class Command
 	 * @return bool true if the option is specified, false otherwise.
 	 */
 	public function option_key_exists( $p_key ) {
-		return $this->key_exists( 'options', $p_key );
+		return self::key_exists( $this->options, $p_key );
 	}
 
 	/**
@@ -146,7 +155,7 @@ abstract class Command
 	 * @return bool true if the field is specified, false otherwise.
 	 */
 	public function payload_key_exists( $p_key ) {
-		return $this->key_exists( 'payload', $p_key );
+		return self::key_exists( $this->payload, $p_key );
 	}
 
 	/**
@@ -157,7 +166,7 @@ abstract class Command
 	 * @return bool true if the field is specified, false otherwise.
 	 */
 	public function query_key_exists( $p_key ) {
-		return $this->key_exists( 'query', $p_key );
+		return self::key_exists( $this->query, $p_key );
 	}
 
 	/**
@@ -317,15 +326,14 @@ abstract class Command
 	}
 
 	/**
-	 * Checks if a key exists in the specified section of the command data.
+	 * Checks if a key exists in a section of the command data.
 	 *
-	 * @param string $p_section The section: 'query', 'payload' or 'options'.
+	 * @param mixed  $p_section The section: query, payload or options.
 	 * @param string $p_key     The key name.
 	 *
 	 * @return bool true if the key exists, false otherwise.
 	 */
-	private function key_exists( $p_section, $p_key ) {
-		return is_array( $this->data[$p_section] )
-			&& array_key_exists( $p_key, $this->data[$p_section] );
+	private static function key_exists( $p_section, $p_key ) {
+		return is_array( $p_section ) && array_key_exists( $p_key, $p_section );
 	}
 }

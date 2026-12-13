@@ -53,7 +53,7 @@ class ProjectFieldLinkCommand extends Command {
 		project_ensure_exists( $this->project_id );
 		custom_field_ensure_exists( $this->field_id );
 
-		if( array_key_exists( 'sequence', $this->data['payload'] ?? [] ) ) {
+		if( $this->payload_key_exists( 'sequence' ) ) {
 			$this->sequence = (int)$this->payload( 'sequence' );
 		} else {
 			$this->sequence = 0;

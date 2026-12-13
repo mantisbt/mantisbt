@@ -111,8 +111,8 @@ class ProjectUpdateCommand extends Command {
 	protected function validate() {
 		$this->id = helper_parse_project_id( $this->query( 'id' ), 'id' );
 
-		$t_project = $this->data['payload'];
-		if( isset( $t_project['id'] ) && (int)$t_project['id'] != $this->id ) {
+		$t_payload_id = $this->payload( 'id' );
+		if( !is_null( $t_payload_id ) && (int)$t_payload_id != $this->id ) {
 			throw new ClientException(
 				'Project id in payload does not match id in query',
 				ERROR_INVALID_FIELD_VALUE,

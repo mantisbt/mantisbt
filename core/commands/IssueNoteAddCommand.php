@@ -239,8 +239,7 @@ class IssueNoteAddCommand extends Command {
 		# Allow plugins to intercept for moderation
 		# If any plugin returns true, it has queued the note for moderation
 		if( !$this->option( 'skip_moderation', false ) ) {
-			$t_note_data = $this->data['payload'];
-			$t_moderated = event_signal( 'EVENT_BUGNOTE_ADD_MODERATE', array( $this->issue->id, $t_note_data ) );
+			$t_moderated = event_signal( 'EVENT_BUGNOTE_ADD_MODERATE', array( $this->issue->id, $this->payload ) );
 			if( $t_moderated ) {
 				# Plugin handled the note, return special response
 				return array( 'moderated' => true );

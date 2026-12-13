@@ -70,7 +70,7 @@ class CategoryUpdateCommand extends Command {
 			throw new ClientException( 'Category name is not unique', ERROR_CATEGORY_DUPLICATE, [ 'name' ] );
 		}
 
-		if( array_key_exists( 'handler', $this->data['payload'] ) ) {
+		if( $this->payload_key_exists( 'handler' ) ) {
 			$t_handler = $this->payload( 'handler' );
 			$this->handler_id = $t_handler === null ? NO_USER : mci_get_user_id( $t_handler, null );
 			if( (int)$this->handler_id !== (int)$this->old_category['user_id'] ) {

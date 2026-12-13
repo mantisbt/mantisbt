@@ -99,14 +99,20 @@ class ProjectAddCommand extends Command {
 			);
 		}
 
-		$t_project = $this->data['payload'];
-
 		$this->name = $this->payload( 'name' );
 		$this->description = $this->payload( 'description', '' );
 		$this->inherit_global = $this->payload( 'inherit_global', true );
 		$this->file_path = $this->payload( 'file_path', '' );
-		$this->view_state = isset( $t_project['view_state'] ) ?  mci_get_project_view_state_id( $t_project['view_state'] ) : config_get( 'default_project_view_status' );
-		$this->status = isset( $t_project['status'] ) ? mci_get_project_status_id( $t_project['status'] ) : 10 /* development */;
+
+		$t_view_state = $this->payload( 'view_state' );
+		$this->view_state = is_null( $t_view_state )
+			? config_get( 'default_project_view_status' )
+			: mci_get_project_view_state_id( $t_view_state );
+
+		$t_status = $this->payload( 'status' );
+		$this->status = is_null( $t_status )
+			? 10 /* development */
+			: mci_get_project_status_id( $t_status );
 		$this->enabled = $this->payload( 'enabled', true );
 
 		if( !project_is_name_unique( $this->name ) ) {
