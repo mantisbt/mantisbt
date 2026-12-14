@@ -1144,7 +1144,7 @@ $s_time_tracking_cost_label = 'هزینه:';
 $s_total_time_for_issue = 'مجموع زمان برای مسئله = %1$s';
 $s_time_tracking_stopwatch_start = 'شروع';
 $s_time_tracking_stopwatch_stop = 'توقف';
-$s_time_tracking_stopwatch_reset = 'از نو';
+$s_time_tracking_stopwatch_reset = 'بازنشانی';
 $s_access_denied = 'دسترسی ممنوع است.';
 $s_manage_columns_config = 'مدیریت ستون‌ها';
 $s_all_columns_title = 'همهٔ ستون‌های موجود';

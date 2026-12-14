@@ -40,6 +40,7 @@
  *
  * @author Dj
  * @author Glanthor Reviol
+ * @author Koko1998
  * @author MeskoBalazs
  * @author R-Joe
  */
@@ -66,9 +67,11 @@ $s_plugin_MantisGraph_graph_issues_trend_title = 'Nyitott, megoldott és fennmar
 $s_plugin_MantisGraph_by_severity_mix = 'súlyosság és állapot szerint';
 $s_plugin_MantisGraph_by_priority_mix = 'prioritás és állapot szerint';
 $s_plugin_MantisGraph_by_resolution_mix = 'döntés és állapot szerint';
+$s_plugin_MantisGraph_data = 'Adatok';
 $s_plugin_MantisGraph_legend_still_open = 'Még nyitott';
 $s_plugin_MantisGraph_legend_resolved = 'Megoldott';
 $s_plugin_MantisGraph_legend_reported = 'Bejelentett';
+$s_plugin_MantisGraph_period = 'Időszak';
 $s_plugin_MantisGraph_period_none = 'Nincs';
 $s_plugin_MantisGraph_period_this_week = 'Ezen a héten';
 $s_plugin_MantisGraph_period_last_week = 'Múlt héten';
@@ -86,3 +89,4 @@ $s_plugin_MantisGraph_graph_opendev = 'Fejlesztők, nyitott ügyek szerint';
 $s_plugin_MantisGraph_graph_topreporter_fixed = 'Legjobb bejelentők, javított ügyek szerint';
 $s_plugin_MantisGraph_other_categories = 'egyéb kategóriák (%d)';
 $s_plugin_MantisGraph_other_projects = 'más projektek (%d)';
+$s_plugin_MantisGraph_date = 'Dátum';
