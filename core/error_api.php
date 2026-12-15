@@ -254,6 +254,66 @@ function error_handler( $p_type, $p_error, $p_file, $p_line ) {
 }
 
 /**
+ * Fatal error handler.
+ *
+ * Callback for register_shutdown_function() {@see shutdown_functions_register()}.
+ *
+ * Handle fatal PHP errors not caught by {@see error_handler()}: display an
+ * informative message and stop processing of further shudown functions.
+ *
+ * @return void
+ */
+function error_fatal_handler(): void {
+	$t_error = error_get_last();
+	if( $t_error === null ) {
+		return;
+	}
+
+	extract( $t_error, EXTR_PREFIX_ALL, 'v_error' );
+
+	# Check if it's a fatal error; if not, stop here (normal shutdown)
+	$t_fatal_errors = [
+		E_ERROR, E_PARSE, E_CORE_ERROR, E_CORE_WARNING,
+		E_COMPILE_ERROR, E_COMPILE_WARNING, E_RECOVERABLE_ERROR
+	];
+	if( !in_array( $v_error_type, $t_fatal_errors ) ) {
+		return;
+	}
+
+	# Build a map of PHP error constant strings for display
+	$t_php_error_constants = array_flip(
+		array_filter( get_defined_constants(true)['Core'],
+			function($key) {
+				return str_starts_with($key, 'E_');
+			},
+			ARRAY_FILTER_USE_KEY
+		)
+	);
+
+	if( config_get_global( 'show_detailed_errors' ) ) {
+		# Backtrace is available since PHP 8.5 (if fatal_error_backtraces is enabled in php.ini)
+		if( isset( $v_error_trace ) ) {
+			# TODO: check if error_print_stack_trace() can be used here
+		}
+	} else {
+		# Only keep relative path to the offending file
+		$t_absolute_path = config_get_global( 'absolute_path' );
+		$v_error_file = './' . str_replace( $t_absolute_path, '', $v_error_file );
+	}
+	$v_error_trace ??= '';
+
+	echo <<<HTML
+		<h2>FATAL ERROR: $t_php_error_constants[$v_error_type]</h2>
+		<p>$v_error_message</p>
+		<p>in $v_error_file line $v_error_line</p>
+		<pre>$v_error_trace</pre>
+		HTML;
+
+	# Stop processing of further shutdown functions
+	exit(255);
+}
+
+/**
  * Prints the error.
  *
  * Depending on context and error type, this can be an HTML error page with or
