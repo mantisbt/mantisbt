@@ -39,6 +39,7 @@
  * @file
  *
  * @author Adriendelucca
+ * @author Ar choler
  * @author Dishual
  * @author Dregad
  * @author Fohanno
@@ -804,7 +805,7 @@ $s_add_user_title = 'Ouzhpennañ un implijer d\'ar raktres';
 $s_add_user_button = 'Ouzhpennañ un implijer';
 $s_project_selection_title = 'Diuzañ ur raktres';
 $s_remove_link = 'Lemel';
-$s_remove_all_link = 'Lemel pep tra';
+$s_remove_all_link = 'Dilemel an holl';
 $s_remove_project_user_title = 'Tennañ gwirioù moned an implijer-mañ evit ar raktres';
 $s_modify_project_user_title = 'Kemmañ gwirioù moned an implijer-mañ er raktres';
 $s_updated_user_msg = 'Hizivaet-mat eo bet an implijer.';
