@@ -717,8 +717,20 @@ function error_string( $p_error, ?array $p_params = null ) {
 
 	# Special handling for generic error type
 	# Append detailed error information if a parameter has been provided.
-	if( $p_error == ERROR_GENERIC ) {
-		$t_error_message .= PHP_EOL . error_string( ERROR_GENERIC_DETAILS, $p_params );
+	switch( $p_error ) {
+		case ERROR_GENERIC:
+			$t_error_message .= PHP_EOL . error_string( ERROR_GENERIC_DETAILS, $p_params );
+			break;
+		case ERROR_PLUGIN_RUNTIME:
+			# Extract run-time error parameters and generate the message
+			$t_basename = array_shift( $p_params );
+			$t_error_code = array_shift( $p_params );
+
+			$t_error_message .= PHP_EOL . error_string( $t_error_code, $p_params );
+
+			# Prepare parameters for the run-time error itself
+			$p_params = [$t_basename];
+			break;
 	}
 
 	# Get number of placeholders in error message
