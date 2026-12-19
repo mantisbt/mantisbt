@@ -521,11 +521,15 @@ function plugin_error( $p_error_name, $p_error_type = E_USER_ERROR, $p_basename 
 	$t_error_code = "plugin_{$t_basename}_$p_error_name";
 	if( $p_error_type == E_USER_ERROR ) {
 		global $g_error_parameters;
-		if( $p_param === null) {
+		if( $p_param === null ) {
 			$p_param = $g_error_parameters;
 		}
-		array_unshift( $p_param, $t_error_code );
-		throw new ClientException( $t_error_code, ERROR_PLUGIN_RUNTIME, $p_param );
+		# Additional parameters required for ERROR_PLUGIN_RUNTIME
+		array_unshift( $p_param, $t_basename, $t_error_code );
+		throw new ClientException( "Plugin '$t_basename' error '$p_error_name'",
+			ERROR_PLUGIN_RUNTIME,
+			$p_param
+		);
 	} else {
 		trigger_error( $t_error_code, $p_error_type );
 	}
