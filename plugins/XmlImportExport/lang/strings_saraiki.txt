@@ -1,0 +1,66 @@
+<?php
+/** MantisBT - a php based bugtracking system
+ *
+ * Copyright (C) 2000 - 2002  Kenzaburo Ito - kenito@300baud.org
+ * Copyright (C) 2002 - 2026  MantisBT Team - mantisbt-dev@lists.sourceforge.net
+ *
+ * MantisBT is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 2 of the License, or
+ * (at your option) any later version.
+ *
+ * MantisBT is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with MantisBT.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ * **********************************************************************
+ * ** This file contains translations stored in translatewiki.net.     **
+ * ** See https://translatewiki.net/wiki/Project:About for information **
+ * ** on copyright/license for translatewiki.net translations.         **
+ * **********************************************************************
+ * **                                                                  **
+ * **                      DO NOT UPDATE MANUALLY                      **
+ * **                                                                  **
+ * ** To improve a translation please visit https://translatewiki.net  **
+ * ** Detailed instructions on how to create or update translations at **
+ * ** http://www.mantisbt.org/wiki/doku.php/mantisbt:translationshowto **
+ * **********************************************************************
+ */
+/** Saraiki (Arabic script) (سرائیکی)
+ * 
+ * See the qqq 'language' for message documentation incl. usage of parameters
+ * To improve a translation please visit https://translatewiki.net
+ *
+ * @ingroup Language
+ * @file
+ *
+ * @author Saraiki
+ * @author Tauqeerkhansurani
+ */
+
+$s_plugin_XmlImportExport_title = 'مسئلے درآمد/برآمد کرو';
+$s_plugin_XmlImportExport_description = 'MantisBT وچ XML دی بنیاد تے درآمد تے برآمد دی صلاحیت شامل کریندے۔';
+$s_plugin_XmlImportExport_import = 'مسئلے درآمد کرو';
+$s_plugin_XmlImportExport_export = 'XML برآمد';
+$s_plugin_XmlImportExport_config_title = 'XML درآمد/برآمد رسائی سطحاں ترتیب';
+$s_plugin_XmlImportExport_import_threshold = 'مسئلے درآمد کرو';
+$s_plugin_XmlImportExport_export_threshold = 'مسئلے برآمد کرو';
+$s_plugin_XmlImportExport_action_update = 'اپ ݙیٹ';
+$s_plugin_XmlImportExport_importing_in_project = 'منصوبے وچ مسئلے درآمد کریندے پئے: \'%s\'';
+$s_plugin_XmlImportExport_import_options = 'درآمد اختیارات';
+$s_plugin_XmlImportExport_cross_references = 'کراس حوالے';
+$s_plugin_XmlImportExport_default_strategy = 'طے شدہ تبدیلی حکمت عملی:';
+$s_plugin_XmlImportExport_renumber = 'ول نمبر ݙیوو';
+$s_plugin_XmlImportExport_renumber_desc = 'حوالے نویں نمبر بندی وچ بدلݨ دی کوشش کرو';
+$s_plugin_XmlImportExport_link = 'لنک';
+$s_plugin_XmlImportExport_link_desc = 'اصل آئٹم دے لنک وچ بدلو';
+$s_plugin_XmlImportExport_disable = 'غیر فعال';
+$s_plugin_XmlImportExport_disable_desc = 'ایہ لنک غیرفعال کرو';
+$s_plugin_XmlImportExport_fallback = 'متبادل حکمت عملی (جݙاں "ول نمبر ݙیوو" لاگو کائنی تھیندا):';
+$s_plugin_XmlImportExport_fallback_category = 'متبادل زمرہ:';
+$s_plugin_XmlImportExport_keep_same_category = 'اوہو زمرہ رکھݨ دی کوشش کرو';
+$s_plugin_XmlImportExport_error_no_xml = 'xmlreader تے xmlwriter ایکسٹینشن کائنی مل سڳیاں';

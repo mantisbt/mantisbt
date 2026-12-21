@@ -276,6 +276,7 @@ $s_plugin_upgrade = 'Aktualiséieren';
 $s_plugin_invalid_description = 'Ongültege Plugin';
 $s_plugin_missing_description = 'Plugin feelt';
 $s_plugin_missing_event = 'Evenementer déi feelen';
+$s_category_added_msg = 'D\'Kategorie gouf erfollegräich derbäigesat...';
 $s_category_delete_confirm_msg = 'Sidd Dir sécher, datt Dir d\'Kategorie „%1$s“ läsche wëllt?';
 $s_delete_category_button = 'Kategorie läschen';
 $s_update_category_button = 'Kategorie aktualiséieren';

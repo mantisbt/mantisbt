@@ -39,6 +39,8 @@
  * @file
  *
  * @author Saraiki
+ * @author Tauqeerkhansurani
  */
 
 $s_plugin_Gravatar_title = 'گراواتار ولوں اواتار';
+$s_plugin_Gravatar_description = 'پلگ ان جیہڑا صارفاں دے اوتار انہاں دے ای میل پتیاں دی بنیاد تے اوتار سروس ورت کے ݙکھاؤندا ہے۔';

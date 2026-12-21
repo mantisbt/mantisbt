@@ -1,0 +1,81 @@
+<?php
+/** MantisBT - a php based bugtracking system
+ *
+ * Copyright (C) 2000 - 2002  Kenzaburo Ito - kenito@300baud.org
+ * Copyright (C) 2002 - 2026  MantisBT Team - mantisbt-dev@lists.sourceforge.net
+ *
+ * MantisBT is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 2 of the License, or
+ * (at your option) any later version.
+ *
+ * MantisBT is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with MantisBT.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ * **********************************************************************
+ * ** This file contains translations stored in translatewiki.net.     **
+ * ** See https://translatewiki.net/wiki/Project:About for information **
+ * ** on copyright/license for translatewiki.net translations.         **
+ * **********************************************************************
+ * **                                                                  **
+ * **                      DO NOT UPDATE MANUALLY                      **
+ * **                                                                  **
+ * ** To improve a translation please visit https://translatewiki.net  **
+ * ** Detailed instructions on how to create or update translations at **
+ * ** http://www.mantisbt.org/wiki/doku.php/mantisbt:translationshowto **
+ * **********************************************************************
+ */
+/** Saraiki (Arabic script) (سرائیکی)
+ * 
+ * See the qqq 'language' for message documentation incl. usage of parameters
+ * To improve a translation please visit https://translatewiki.net
+ *
+ * @ingroup Language
+ * @file
+ *
+ * @author Saraiki
+ * @author Tauqeerkhansurani
+ */
+
+$s_plugin_format_title = 'MantisBT فارمیٹنگ';
+$s_plugin_format_description = 'سرکاری متن پروسیسنگ تے فارمیٹنگ پلگ ان۔';
+$s_plugin_format_config = 'ترتیب';
+$s_plugin_format_process_text = 'متن پروسیسنگ';
+$s_plugin_format_process_text_warning_notice = 'ایندے کوں بند نہ کرو جے تساں واقعی کائنی ڄاݨدے جو تساں کیا کریندے ہیوے۔ بند حالت وچ، کراس سائٹ سکرپٹنگ (XSS) حملے ممکن تھی ویسن۔';
+$s_plugin_format_process_urls = 'URL پروسیسنگ';
+$s_plugin_format_process_buglinks = 'MantisBT دے اندرونی لنک (مسئلے تے مسئلہ نوٹ)';
+$s_plugin_format_process_buglinks_info = 'تہاݙی ترتیب <em>مسئلہ</em> ٹیگ کوں "%1$s" تے <em>مسئلہ نوٹ</em> ٹیگ کوں "%2$s" مقرر کریندی ہے';
+$s_plugin_format_process_markdown = 'Markdown پروسیسنگ';
+$s_plugin_format_process_markdown_info = 'Markdown حمایت نال سٹائلنگ، متن فارمیٹنگ نحو جیہڑا HTML وچ بدلیا ونڄ سڳے۔';
+$s_plugin_format_enabled = 'آن';
+$s_plugin_format_disabled = 'بند';
+$s_plugin_format_syntax_highlighting = 'کوڈ بلاکاں کیتے نحو نمایاں کرݨا';
+$s_plugin_format_syntax_highlighting_info = 'نحو نمایاں کرݨا صرف اوں ویلے کم کریندے جݙاں "Markdown پروسیسنگ" فعال ہووے۔';
+$s_plugin_format_syntax_highlighting_theme = 'کوڈ بلاکاں دی تھیم';
+$s_plugin_format_syntax_highlighting_plugins = 'کوڈ بلاکاں دے اختیارات';
+$s_plugin_format_syntax_highlighting_plugin_copy_to_clipboard_name = 'کلپ بورڈ وچ کاپی کرو';
+$s_plugin_format_syntax_highlighting_plugin_copy_to_clipboard_desc = 'کوڈ بلاک دا مواد کلپ بورڈ تے نقل کرݨ کیتے نکا بٹݨ ݙکھاؤندا ہے۔';
+$s_plugin_format_syntax_highlighting_plugin_copy_to_clipboard_copy = 'نقل کرو';
+$s_plugin_format_syntax_highlighting_plugin_copy_to_clipboard_success = '✓ نقل تھی ڳئے';
+$s_plugin_format_syntax_highlighting_plugin_copy_to_clipboard_error = 'نقل کرݨ کیتے Ctrl+C دباؤ';
+$s_plugin_format_syntax_highlighting_plugin_show_language_name = 'زبان ݙکھاؤ';
+$s_plugin_format_syntax_highlighting_plugin_show_language_desc = 'ݙکھاؤندا ہے جو کوڈ بلاک وچ کہڑی ٻولی ہے۔';
+$s_plugin_format_syntax_highlighting_plugin_line_numbers_name = 'لائن نمبر';
+$s_plugin_format_syntax_highlighting_plugin_line_numbers_desc = 'لائن نمبر ݙکھاؤندا ہے۔';
+$s_plugin_format_syntax_highlighting_plugin_show_invisibles_name = 'خالی جاہ ݙکھاؤ';
+$s_plugin_format_syntax_highlighting_plugin_show_invisibles_desc = 'لکے حروف ݙکھاؤندا ہے (مثال دے طور تے انڈینٹیشن کیتے)۔';
+$s_plugin_format_syntax_highlighting_plugin_normalize_whitespace_name = 'خالی جاہ عام کرو';
+$s_plugin_format_syntax_highlighting_plugin_normalize_whitespace_desc = 'کوڈ بلاک دی ساری اڳلی تے پچھلی خالی جاہ کٹ ݙیندے۔ ایہ ودھ انڈینٹ تے پچھلی خالی لائناں وی ہٹا ݙیندے۔';
+$s_plugin_format_syntax_highlighting_plugin_match_braces_name = 'ملدے بریکٹ';
+$s_plugin_format_syntax_highlighting_plugin_match_braces_desc = 'ماؤس اُتے آوݨ تے بریکٹاں دی جوڑی ݙکھاؤندا ہے۔ "قوس قزح بریکٹ" سمیت (ہر جوڑی دا اپݨا رنگ ہوندے)۔';
+$s_plugin_format_syntax_highlighting_plugin_diff_highlight_name = 'فرق (diff) دی ودھائی ڳئی نمایاں کاری';
+$s_plugin_format_syntax_highlighting_plugin_diff_highlight_desc = 'متن دی بجائے لائن دے پس منظر کوں رنگ ݙیندے تے "diff" دے علاوہ ٻولی خاص نمایاں کاری وی۔';
+$s_plugin_format_syntax_highlighting_plugin_inline_color_name = 'CSS رنگ ݙکھاؤ';
+$s_plugin_format_syntax_highlighting_plugin_inline_color_desc = 'رنگ تعریف دے سامݨے نکا رنگین مربع ݙکھاؤندا ہے (مثال دے طور تے "#000" توں پہلے)۔';
+$s_plugin_format_syntax_highlighting_plugin_previewers_name = 'کجھ CSS تعریفاں کیتے پیش منظر';
+$s_plugin_format_syntax_highlighting_plugin_previewers_desc = 'ماؤس اُتے آوݨ تے "angle"، "color"، "gradient"، "easing" یا "time" تعریفاں کیتے پیش منظر ظاہر تھیسی۔';

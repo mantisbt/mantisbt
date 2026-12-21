@@ -39,15 +39,35 @@
  * @file
  *
  * @author Saraiki
+ * @author Tauqeerkhansurani
  */
 
 $s_plugin_MantisGraph_title = 'منٹیس گراف';
 $s_plugin_MantisGraph_description = 'دفتری گراف پلگ ان۔';
 $s_plugin_MantisGraph_config = 'کنفگریشن';
 $s_plugin_MantisGraph_tab_label = 'گراف';
+$s_plugin_MantisGraph_status_link = 'حیثیت دے مطابق';
 $s_plugin_MantisGraph_priority_link = 'ترجیح نال';
+$s_plugin_MantisGraph_severity_link = 'شدت دے مطابق';
 $s_plugin_MantisGraph_category_link = 'ونکی نال';
+$s_plugin_MantisGraph_resolution_link = 'حل دے مطابق';
+$s_plugin_MantisGraph_issue_trends_link = 'مسئلے دے رجحان';
+$s_plugin_MantisGraph_graph_imp_status_title = 'حیثیت دے مطابق گراف';
+$s_plugin_MantisGraph_graph_imp_priority_title = 'ترجیح دے مطابق گراف';
+$s_plugin_MantisGraph_graph_imp_severity_title = 'شدت دے مطابق گراف';
+$s_plugin_MantisGraph_graph_imp_category_title = 'زمرے دے مطابق گراف';
+$s_plugin_MantisGraph_graph_imp_resolution_title = 'حل دے مطابق گراف';
+$s_plugin_MantisGraph_graph_project_title = 'منصوبے دے مطابق گراف';
+$s_plugin_MantisGraph_graph_developer_title = 'ترقی ݙیوݨ آلے دے مطابق گراف';
+$s_plugin_MantisGraph_graph_reporter_title = 'رپورٹ کرݨ آلے دے مطابق گراف';
+$s_plugin_MantisGraph_graph_issues_trend_title = 'کھلے، حل تھئے، تے باقی مسئلے';
+$s_plugin_MantisGraph_by_severity_mix = 'شدت تے حیثیت دے مطابق';
+$s_plugin_MantisGraph_by_priority_mix = 'ترجیح تے حیثیت دے مطابق';
+$s_plugin_MantisGraph_by_resolution_mix = 'حل تے حیثیت دے مطابق';
 $s_plugin_MantisGraph_data = 'ڈیٹا';
+$s_plugin_MantisGraph_legend_still_open = 'ہݨے کھلا';
+$s_plugin_MantisGraph_legend_resolved = 'حل تھیا';
+$s_plugin_MantisGraph_legend_reported = 'رپورٹ کیتا ڳیا';
 $s_plugin_MantisGraph_period = 'دورانیہ';
 $s_plugin_MantisGraph_period_none = 'کوئی وی کائنی';
 $s_plugin_MantisGraph_period_this_week = 'ایں ہفتے';
@@ -57,5 +77,14 @@ $s_plugin_MantisGraph_period_this_month = 'ایں مہینے';
 $s_plugin_MantisGraph_period_last_month = 'پچھلے مہینے';
 $s_plugin_MantisGraph_period_this_quarter = 'ایہ تماہی';
 $s_plugin_MantisGraph_period_last_quarter = 'چھیکڑی چوتھائی';
+$s_plugin_MantisGraph_period_year_to_date = 'سال توں ہݨ تئیں';
+$s_plugin_MantisGraph_period_select = 'من مانی تاریخاں';
 $s_plugin_MantisGraph_period_last_year = 'پچھلے سال';
+$s_plugin_MantisGraph_graph_page = 'گراف مسئلہ تریخ';
+$s_plugin_MantisGraph_graph_topdev = 'ٹھیک کیتے مسئلیاں دے مطابق اعلیٰ ترقی ݙیوݨ آلے';
+$s_plugin_MantisGraph_graph_opendev = 'کھلے مسئلیاں دے مطابق ترقی ݙیوݨ آلے';
+$s_plugin_MantisGraph_graph_topreporter_fixed = 'ٹھیک کیتے مسئلیاں دے مطابق اعلیٰ رپورٹ کرݨ آلے';
+$s_plugin_MantisGraph_other_categories = 'ٻئے زمرے (%d)';
+$s_plugin_MantisGraph_other_projects = 'ٻئے منصوبے (%d)';
+$s_plugin_MantisGraph_bucket = 'بالٹی';
 $s_plugin_MantisGraph_date = 'تریخ';
