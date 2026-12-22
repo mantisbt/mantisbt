@@ -27,6 +27,7 @@
 
 namespace Mantis\tests\soap;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use SoapFault;
 
 /**
@@ -87,6 +88,44 @@ class IssueNoteTest extends SoapBase {
 		# $t_today_date = date( "ymd" );
 
 		# $this->assertEquals( $t_today_date, $t_submited_date );
+	}
+
+	/**
+	 * Verifies that notes and reminders added without a view state use the note default.
+	 *
+	 * @param int $p_issue_default Default issue view state.
+	 * @param int $p_note_default Default note view state.
+	 * @return void
+	 */
+	#[TestWith( array( VS_PUBLIC, VS_PRIVATE ) )]
+	#[TestWith( array( VS_PRIVATE, VS_PUBLIC ) )]
+	public function testAddNoteUsesNoteViewStateDefault( int $p_issue_default, int $p_note_default ): void {
+		$t_old_issue_default = $this->setConfig( 'default_bug_view_status', $p_issue_default );
+		$t_old_note_default = $this->setConfig( 'default_bugnote_view_status', $p_note_default );
+		try {
+			$t_issue = $this->getIssueToAdd();
+			$t_issue_id = $this->client->mc_issue_add( $this->userName, $this->password, $t_issue );
+			$this->deleteAfterRun( $t_issue_id );
+
+			$t_note_types = array( BUGNOTE, REMINDER );
+			foreach( $t_note_types as $t_note_type ) {
+				$this->client->mc_issue_note_add( $this->userName, $this->password, $t_issue_id, array(
+					'text' => 'Note using the project default',
+					'note_type' => $t_note_type,
+					'note_attr' => '',
+				) );
+			}
+
+			$t_issue_with_notes = $this->client->mc_issue_get( $this->userName, $this->password, $t_issue_id );
+			$this->assertEquals( $p_issue_default, $t_issue_with_notes->view_state->id );
+			$this->assertCount( 2, $t_issue_with_notes->notes );
+			foreach( $t_issue_with_notes->notes as $t_note ) {
+				$this->assertEquals( $p_note_default, $t_note->view_state->id, 'Note type ' . $t_note->note_type );
+			}
+		} finally {
+			$this->restoreConfig( 'default_bugnote_view_status', $t_old_note_default );
+			$this->restoreConfig( 'default_bug_view_status', $t_old_issue_default );
+		}
 	}
 
 	/**
