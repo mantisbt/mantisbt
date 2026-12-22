@@ -471,7 +471,9 @@ class IssueAddCommand extends Command {
 		$t_notes = $t_issue['notes'] ?? array();
 		if( isset( $t_notes ) && is_array( $t_notes ) ) {
 			foreach( $t_notes as $t_note ) {
-				$t_view_state = $t_note['view_state'] ?? config_get( 'default_bugnote_view_status' );
+				$t_view_state = $t_note['view_state'] ?? array(
+					'id' => config_get( 'default_bugnote_view_status', null, null, $this->issue->project_id ),
+				);
 
 				$t_note_type = isset( $t_note['note_type'] ) ? (int)$t_note['note_type'] : BUGNOTE;
 				$t_note_attr = isset( $t_note['note_type'] ) ? $t_note['note_attr'] : '';
