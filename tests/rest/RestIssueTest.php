@@ -25,6 +25,7 @@
 
 namespace Mantis\tests\rest;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -64,6 +65,34 @@ class RestIssueTest extends RestBase {
 		}
 	}
 
+
+	/**
+	 * Verifies that an issue and its initial note use their respective defaults.
+	 *
+	 * @param int $p_issue_default Default issue view state.
+	 * @param int $p_note_default Default note view state.
+	 * @return void
+	 */
+	#[TestWith( array( VS_PUBLIC, VS_PRIVATE ) )]
+	#[TestWith( array( VS_PRIVATE, VS_PUBLIC ) )]
+	public function testCreateIssueUsesSeparateViewStateDefaults( int $p_issue_default, int $p_note_default ): void {
+		$t_old_issue_default = $this->setConfig( 'default_bug_view_status', $p_issue_default );
+		$t_old_note_default = $this->setConfig( 'default_bugnote_view_status', $p_note_default );
+		try {
+			$t_issue_to_add = $this->getIssueToAdd();
+			$t_issue_to_add['notes'] = array( array( 'text' => 'Note submitted with the issue' ) );
+			$t_response = $this->builder()->post( '/issues', $t_issue_to_add )->send();
+			$t_issue = $this->getJson( $t_response, HTTP_STATUS_CREATED )->issue;
+			$this->deleteIssueAfterRun( $t_issue->id );
+
+			$this->assertSame( $p_issue_default, $t_issue->view_state->id );
+			$this->assertCount( 1, $t_issue->notes );
+			$this->assertSame( $p_note_default, $t_issue->notes[0]->view_state->id );
+		} finally {
+			$this->restoreConfig( 'default_bugnote_view_status', $t_old_note_default );
+			$this->restoreConfig( 'default_bug_view_status', $t_old_issue_default );
+		}
+	}
 
 	public function testCreateIssueWithMinimalFields() {
 		$t_issue_to_add = $this->getIssueToAdd();
