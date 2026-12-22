@@ -27,6 +27,7 @@
 
 namespace Mantis\tests\soap;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use SoapFault;
 
 /**
@@ -36,6 +37,34 @@ use SoapFault;
  * @group SOAP
  */
 class IssueAddTest extends SoapBase {
+	/**
+	 * Verifies that an issue and its initial note use their respective defaults.
+	 *
+	 * @param int $p_issue_default Default issue view state.
+	 * @param int $p_note_default Default note view state.
+	 * @return void
+	 */
+	#[TestWith( array( VS_PUBLIC, VS_PRIVATE ) )]
+	#[TestWith( array( VS_PRIVATE, VS_PUBLIC ) )]
+	public function testCreateIssueUsesSeparateViewStateDefaults( int $p_issue_default, int $p_note_default ): void {
+		$t_old_issue_default = $this->setConfig( 'default_bug_view_status', $p_issue_default );
+		$t_old_note_default = $this->setConfig( 'default_bugnote_view_status', $p_note_default );
+		try {
+			$t_issue = $this->getIssueToAdd();
+			$t_issue['notes'] = array( array( 'text' => 'Note submitted with the issue' ) );
+			$t_issue_id = $this->client->mc_issue_add( $this->userName, $this->password, $t_issue );
+			$this->deleteAfterRun( $t_issue_id );
+
+			$t_created_issue = $this->client->mc_issue_get( $this->userName, $this->password, $t_issue_id );
+			$this->assertEquals( $p_issue_default, $t_created_issue->view_state->id );
+			$this->assertCount( 1, $t_created_issue->notes );
+			$this->assertEquals( $p_note_default, $t_created_issue->notes[0]->view_state->id );
+		} finally {
+			$this->restoreConfig( 'default_bugnote_view_status', $t_old_note_default );
+			$this->restoreConfig( 'default_bug_view_status', $t_old_issue_default );
+		}
+	}
+
 	/**
 	 * A test case that tests the following:
 	 * 1. Ability to create an issue with only the mandatory parameters.
