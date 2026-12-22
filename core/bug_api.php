@@ -1466,19 +1466,33 @@ function bug_copy( $p_bug_id, $p_target_project_id = null, $p_copy_custom_fields
  *
  * @todo Validate with sub-project / category inheritance scenarios.
  *
- * @param int $p_bug_id            The bug to be moved.
- * @param int $p_target_project_id The target project to move the bug to.
+ * @param int      $p_bug_id             The bug to be moved.
+ * @param int      $p_target_project_id  The target project to move the bug to.
+ * @param int|null $p_target_category_id The category in the target project to set, or null to
+ *                                       map the current category by name, falling back to the
+ *                                       target project's default category for moves.
  *
- * @throws ClientException if the bug does not exist.
+ * @throws ClientException if the bug does not exist, or the category is not available in the
+ *                         target project.
  *
  * @access public
  */
-function bug_move( $p_bug_id, $p_target_project_id ) {
+function bug_move( $p_bug_id, $p_target_project_id, $p_target_category_id = null ) {
+	if( $p_target_category_id !== null ) {
+		category_ensure_exists_in_project( $p_target_category_id, $p_target_project_id );
+	}
+
 	# Attempt to move disk based attachments to new project file directory.
 	file_move_bug_attachments( $p_bug_id, $p_target_project_id );
 
 	# Move the issue to the new project.
 	bug_set_field( $p_bug_id, 'project_id', $p_target_project_id );
+
+	# Use the specified category, rather than mapping the current one.
+	if( $p_target_category_id !== null ) {
+		bug_set_field( $p_bug_id, 'category_id', $p_target_category_id );
+		return;
+	}
 
 	# Update the category if needed
 	$t_category_id = bug_get_field( $p_bug_id, 'category_id' );

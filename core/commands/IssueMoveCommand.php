@@ -17,10 +17,14 @@
 require_api( 'access_api.php' );
 require_api( 'authentication_api.php' );
 require_api( 'bug_api.php' );
+require_api( 'category_api.php' );
 require_api( 'config_api.php' );
 require_api( 'constant_inc.php' );
 require_api( 'project_api.php' );
 require_api( 'helper_api.php' );
+
+global $g_absolute_path;
+require_once( $g_absolute_path . 'api/soap/mc_api.php' );
 
 use Mantis\Exceptions\ClientException;
 
@@ -30,6 +34,9 @@ use Mantis\Exceptions\ClientException;
  * Data:
  * - query.issue_id: issue id
  * - payload.project: project object reference (id or name)
+ * - payload.category: optional category (id or name) in the target project.
+ *   When not specified, the category is mapped by name, or the target
+ *   project's default category for moves is used.
  * - payload.note: optional IssueNoteAddCommand payload, validated and added by that command
  */
 class IssueMoveCommand extends Command {
@@ -53,6 +60,13 @@ class IssueMoveCommand extends Command {
 	 * @var int
 	 */
 	private $target_project_id;
+
+	/**
+	 * The category to set in the target project, or null to let bug_move() choose.
+	 *
+	 * @var int|null
+	 */
+	private $category_id = null;
 
 	/**
 	 * The optional note payload.
@@ -107,6 +121,7 @@ class IssueMoveCommand extends Command {
 		}
 
 		$this->validate_note();
+		$this->category_id = $this->get_target_category_id( $this->payload( 'category' ) );
 	}
 
 	/**
@@ -173,13 +188,39 @@ class IssueMoveCommand extends Command {
 	}
 
 	/**
+	 * Resolves the optional category reference to a category in the target project.
+	 *
+	 * @param array|string|null $p_category Category id or name reference, or null to let the move choose.
+	 * @return int|null The category id, or null when the move should choose the category.
+	 * @throws ClientException When the category is unknown or not available in the target project.
+	 */
+	private function get_target_category_id( $p_category ) {
+		if( $p_category === null ) {
+			return null;
+		}
+
+		# Category names and the "no category" setting are resolved against the target project.
+		global $g_project_override;
+		$t_original_override = $g_project_override;
+		$g_project_override = $this->target_project_id;
+
+		try {
+			$t_category_id = mci_get_category_id( $p_category, $this->target_project_id );
+		} finally {
+			$g_project_override = $t_original_override;
+		}
+
+		return $t_category_id === false ? null : (int)$t_category_id;
+	}
+
+	/**
 	 * Moves the issue, emits move/update notifications, and adds the note.
 	 *
 	 * @return array The moved issue identifiers.
 	 */
 	protected function process(): array {
 		$t_existing_issue = bug_get( $this->issue_id, true );
-		bug_move( $this->issue_id, $this->target_project_id );
+		bug_move( $this->issue_id, $this->target_project_id, $this->category_id );
 		bug_clear_cache_all( $this->issue_id );
 
 		$t_updated_issue = bug_get( $this->issue_id, true );

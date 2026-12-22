@@ -709,6 +709,13 @@ paths:
               properties:
                 project:
                   $ref: '#/components/schemas/ObjectRef'
+                category:
+                  allOf:
+                    - $ref: '#/components/schemas/ObjectRef'
+                  description: >-
+                    Category in the target project, by id or name. When omitted, the category with the
+                    same name in the target project is used, otherwise the target project's default
+                    category for moves.
                 note:
                   $ref: '#/components/schemas/IssueNotesAdd'
       responses:

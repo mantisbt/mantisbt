@@ -277,6 +277,56 @@ class IssueMoveCommandTest extends MantisCoreBase {
 	}
 
 	/**
+	 * Moves an issue into a category of the target project that is specified by name.
+	 *
+	 * @return void
+	 */
+	public function testMoveIssueWithTargetCategoryByName(): void {
+		$t_category_id = category_add( $this->target_project_id, __CLASS__ . ' explicit ' . rand( 1, 1000000 ) );
+
+		( new \IssueMoveCommand( array(
+			'query' => array( 'issue_id' => $this->issue_id ),
+			'payload' => array(
+				'project' => array( 'id' => $this->target_project_id ),
+				'category' => array( 'name' => category_get_field( $t_category_id, 'name' ) ),
+			),
+		) ) )->execute();
+
+		$this->assertSame( $this->target_project_id, (int)bug_get_field( $this->issue_id, 'project_id' ) );
+		$this->assertSame( $t_category_id, (int)bug_get_field( $this->issue_id, 'category_id' ) );
+
+		# The category is set as part of the move, not mapped first and then overwritten.
+		$t_category_history = array_filter(
+			history_get_raw_events_array( $this->issue_id ),
+			function( $p_event ) {
+				# Category changes are logged in history under the 'category' field.
+				return $p_event['field'] === 'category';
+			}
+		);
+		$this->assertCount( 1, $t_category_history );
+	}
+
+	/**
+	 * Rejects a category that is not available in the target project, leaving the issue in place.
+	 *
+	 * @return void
+	 */
+	public function testMoveIssueRejectsCategoryFromAnotherProject(): void {
+		try {
+			( new \IssueMoveCommand( array(
+				'query' => array( 'issue_id' => $this->issue_id ),
+				'payload' => array(
+					'project' => array( 'id' => $this->target_project_id ),
+					'category' => array( 'id' => $this->source_category_id ),
+				),
+			) ) )->execute();
+			$this->fail( 'Expected a ClientException.' );
+		} catch( ClientException $e ) {
+			$this->assertSame( 1, (int)bug_get_field( $this->issue_id, 'project_id' ) );
+		}
+	}
+
+	/**
 	 * Rejects a note the user can't add in the target project before the issue is moved.
 	 *
 	 * @return void
