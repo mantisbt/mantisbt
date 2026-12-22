@@ -30,7 +30,7 @@ use Mantis\Exceptions\ClientException;
  * Data:
  * - query.issue_id: issue id
  * - payload.project: project object reference (id or name)
- * - payload.note: optional IssueNoteAddCommand payload
+ * - payload.note: optional IssueNoteAddCommand payload, validated and added by that command
  */
 class IssueMoveCommand extends Command {
 	/**
@@ -106,11 +106,69 @@ class IssueMoveCommand extends Command {
 			throw new ClientException( 'Access denied to create issues in target project.', ERROR_ACCESS_DENIED );
 		}
 
-		if( !empty( $this->note ) ) {
-			if( !is_array( $this->note ) ) {
-				throw new ClientException( 'The note field must be an object.', ERROR_INVALID_FIELD_VALUE, array( 'note' ) );
-			}
+		$this->validate_note();
+	}
 
+	/**
+	 * Validates the optional note, by deferring to the command that adds it.
+	 *
+	 * The note is added after the issue is moved, so it is validated up front,
+	 * with the issue treated as already being in the target project. Otherwise
+	 * a note that can't be added would fail the command after the issue has
+	 * already been moved.
+	 *
+	 * @return void
+	 * @throws ClientException When the note is invalid or the user can't add it.
+	 */
+	private function validate_note() {
+		if( empty( $this->note ) ) {
+			return;
+		}
+
+		$t_note_command = $this->get_note_command();
+		$this->with_issue_in_target_project( function() use ( $t_note_command ) {
+			$t_note_command->validate();
+		} );
+	}
+
+	/**
+	 * Creates the command that adds the move note to the issue.
+	 *
+	 * @return IssueNoteAddCommand
+	 */
+	private function get_note_command() {
+		return new IssueNoteAddCommand( array(
+			'query' => array( 'issue_id' => $this->issue_id ),
+			'payload' => $this->note,
+		) );
+	}
+
+	/**
+	 * Runs the callback with the issue temporarily associated with the target project.
+	 *
+	 * Commands and access checks resolve the project from the issue or from the
+	 * current project, so this lets the note be validated against the target
+	 * project before the issue is moved. Nothing is persisted, and the cached
+	 * issue and project override are restored even if the callback throws.
+	 *
+	 * @param callable $p_callback The callback to run.
+	 * @return void
+	 */
+	private function with_issue_in_target_project( callable $p_callback ) {
+		global $g_cache_bug, $g_project_override;
+
+		bug_cache_row( $this->issue_id );
+		$t_original_row = $g_cache_bug[$this->issue_id];
+		$t_original_override = $g_project_override;
+
+		$g_cache_bug[$this->issue_id]['project_id'] = $this->target_project_id;
+		$g_project_override = $this->target_project_id;
+
+		try {
+			$p_callback();
+		} finally {
+			$g_cache_bug[$this->issue_id] = $t_original_row;
+			$g_project_override = $t_original_override;
 		}
 	}
 
@@ -128,11 +186,12 @@ class IssueMoveCommand extends Command {
 		event_signal( 'EVENT_UPDATE_BUG', array( $t_existing_issue, $t_updated_issue ) );
 		helper_call_custom_function( 'issue_update_notify', array( $this->issue_id ) );
 
-		if( !empty( $this->note ) && ( !is_blank( $this->note['text'] ?? '' ) || !empty( $this->note['time_tracking'] ) ) ) {
-			$t_note_result = ( new IssueNoteAddCommand( array(
-				'query' => array( 'issue_id' => $this->issue_id ),
-				'payload' => $this->note,
-			) ) )->execute();
+		if( !empty( $this->note ) ) {
+			# The note was validated against the target project, so add it in that project.
+			global $g_project_override;
+			$g_project_override = $this->target_project_id;
+
+			$t_note_result = $this->get_note_command()->execute();
 
 			$t_note_id = (int)( $t_note_result['id'] ?? 0 );
 		} else {
