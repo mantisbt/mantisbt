@@ -667,27 +667,6 @@ function print_subproject_option_list( $p_parent_id, $p_project_id = null, $p_fi
 }
 
 /**
- * Prints the profiles given the user id.
- *
- * @param int        $p_user_id   A user identifier.
- * @param int        $p_select_id ID to mark as selected; if 0, gets the user's default profile.
- * @param array|null $p_profiles  Array of profiles.
- *
- * @return void
- */
-function print_profile_option_list( $p_user_id, $p_select_id = 0, ?array $p_profiles = null ) {
-	if( 0 == $p_select_id ) {
-		$p_select_id = profile_get_default( $p_user_id );
-	}
-	if( $p_profiles != null ) {
-		$t_profiles = $p_profiles;
-	} else {
-		$t_profiles = profile_get_all_for_user( $p_user_id );
-	}
-	print_profile_option_list_from_profiles( $t_profiles, $p_select_id );
-}
-
-/**
  * prints the profiles used in a certain project
  * @param int        $p_project_id A project identifier.
  * @param int        $p_select_id  ID to mark as selected; if 0, gets the user's default profile.
