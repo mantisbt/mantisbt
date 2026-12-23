@@ -153,6 +153,66 @@ class PrintOptionListTest extends MantisCoreBase {
 	}
 
 	/**
+	 * The category option list has an entry for no category when it is
+	 * allowed, with the selected category, and disabled ones disabled.
+	 */
+	public function testPrintCategoryOptionList() {
+		$t_project_id = $this->createProject();
+		$t_enabled_id = category_add( $t_project_id, 'enabled' );
+		$t_disabled_id = category_add( $t_project_id, 'disabled' );
+		category_update( $t_disabled_id, 'disabled', NO_USER, CATEGORY_STATUS_DISABLED );
+		category_cache_flush();
+		$this->setTestConfig( 'allow_no_category', ON );
+
+		$t_options = $this->printedOptions( function() use ( $t_project_id, $t_enabled_id ) {
+			print_category_option_list( $t_enabled_id, $t_project_id, false );
+		} );
+
+		$t_expected = array( '0', '1', (string)$t_enabled_id, (string)$t_disabled_id );
+		$this->assertSame( $this->sorted( $t_expected, true ), $this->sorted( array_column( $t_options, 'value' ), true ) );
+		$t_by_value = array_column( $t_options, null, 'value' );
+		$this->assertSame( lang_get( 'no_category' ), $t_by_value['0']['text'] );
+		$this->assertFalse( $t_by_value['0']['selected'] );
+		$this->assertTrue( $t_by_value[(string)$t_enabled_id]['selected'] );
+		$this->assertSame( 'enabled', $t_by_value[(string)$t_enabled_id]['text'] );
+		$this->assertTrue( $t_by_value[(string)$t_disabled_id]['disabled'] );
+		$this->assertFalse( $t_by_value[(string)$t_enabled_id]['disabled'] );
+
+		# The entry for no category is selected when there is no category.
+		$t_options = $this->printedOptions( function() use ( $t_project_id ) {
+			print_category_option_list( 0, $t_project_id, true );
+		} );
+		$this->assertTrue( $t_options[0]['selected'] );
+		$this->assertSame( '0', $t_options[0]['value'] );
+		$this->assertNotContains( (string)$t_disabled_id, array_column( $t_options, 'value' ) );
+	}
+
+	/**
+	 * When no category is allowed, a hidden and disabled entry is first, and
+	 * the only category is selected by default.
+	 */
+	public function testPrintCategoryOptionListWithoutNoCategory() {
+		$t_project_id = $this->createProject();
+		$this->setTestConfig( 'allow_no_category', OFF );
+
+		$t_options = $this->printedOptions( function() use ( $t_project_id ) {
+			print_category_option_list( 0, $t_project_id, true );
+		} );
+		$this->assertCount( 2, $t_options, 'The placeholder and the global category are expected' );
+		$this->assertSame( '', $t_options[0]['value'] );
+		$this->assertTrue( $t_options[0]['disabled'] );
+		$this->assertFalse( $t_options[0]['selected'] );
+		$this->assertTrue( $t_options[1]['selected'], 'The only category is selected' );
+
+		category_add( $t_project_id, 'another' );
+		$t_options = $this->printedOptions( function() use ( $t_project_id ) {
+			print_category_option_list( 0, $t_project_id, true );
+		} );
+		$this->assertCount( 3, $t_options );
+		$this->assertTrue( $t_options[0]['selected'], 'The placeholder is selected' );
+	}
+
+	/**
 	 * Gets the output of a function.
 	 *
 	 * @param callable $p_function The function.
