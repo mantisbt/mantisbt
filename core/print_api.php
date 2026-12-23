@@ -2316,6 +2316,28 @@ function print_option_list_from_array( array $p_array, $p_filter_value ) {
 }
 
 /**
+ * Print the options of a list prepared with the prepare_*_list() functions.
+ *
+ * The value of each option is the specified key of the entry, and its text
+ * is the label of the entry, or its name when it has no label. An entry
+ * with enabled set to false is disabled.
+ *
+ * @param array        $p_list      The list of entries.
+ * @param mixed        $p_selected  The selected value, or an array of them.
+ * @param string       $p_value_key The key of the entry used as the value of
+ *                                  the option, 'id' by default.
+ * @return void
+ */
+function print_option_list( array $p_list, $p_selected, $p_value_key = 'id' ) {
+	foreach( $p_list as $t_entry ) {
+		echo '<option value="' . string_attribute( $t_entry[$p_value_key] ) . '"';
+		check_selected( $p_selected, $t_entry[$p_value_key] );
+		check_disabled( isset( $t_entry['enabled'] ) && !$t_entry['enabled'] );
+		echo '>' . string_attribute( $t_entry['label'] ?? $t_entry['name'] ) . '</option>' . "\n";
+	}
+}
+
+/**
  * Print HTML relationship listbox
  *
  * @param integer $p_default_rel_type Relationship Type (default -1).
