@@ -453,6 +453,121 @@ class PrepareTest extends MantisCoreBase {
 	}
 
 	/**
+	 * Tests prepare_version_list() filters by released state and excludes
+	 * obsolete versions unless they are selected.
+	 */
+	public function testPrepareVersionList() {
+		$t_project_id = $this->createProject();
+		version_add( $t_project_id, 'released', VERSION_RELEASED );
+		version_add( $t_project_id, 'future', VERSION_FUTURE );
+		version_add( $t_project_id, 'obsolete', VERSION_RELEASED, '', null, true );
+
+		$this->assertSame( array( 'future', 'released' ), $this->sortedNames( prepare_version_list( '', $t_project_id ) ) );
+		$this->assertSame( array( 'future', 'released' ), $this->sortedNames( prepare_version_list( '', $t_project_id, VERSION_ALL ) ) );
+		$this->assertSame( array( 'released' ), $this->sortedNames( prepare_version_list( '', $t_project_id, VERSION_RELEASED ) ) );
+		$this->assertSame( array( 'future' ), $this->sortedNames( prepare_version_list( '', $t_project_id, VERSION_FUTURE ) ) );
+
+		# The selected version is included, even if obsolete or not in the filtered list.
+		$this->assertSame( array( 'obsolete', 'released' ),
+			$this->sortedNames( prepare_version_list( 'obsolete', $t_project_id, VERSION_RELEASED ) ) );
+		$this->assertSame( array( 'future', 'released' ),
+			$this->sortedNames( prepare_version_list( 'future', $t_project_id, VERSION_RELEASED ) ) );
+
+		# A list of selected versions, as used by filters, adds nothing.
+		$this->assertSame( array( 'future', 'released' ),
+			$this->sortedNames( prepare_version_list( array( 'obsolete' ), $t_project_id ) ) );
+
+		$t_entry = prepare_version_list( 'released', $t_project_id, VERSION_RELEASED )[0];
+		$this->assertSame( array( 'id', 'name', 'label' ), array_keys( $t_entry ) );
+		$this->assertSame( (int)version_get_id( 'released', $t_project_id ), $t_entry['id'] );
+	}
+
+	/**
+	 * Tests prepare_version_list() lists the version selected once, even
+	 * when it is already in the list.
+	 */
+	public function testPrepareVersionListSelectedVersionIsListedOnce() {
+		$t_project_id = $this->createProject();
+		version_add( $t_project_id, 'released', VERSION_RELEASED );
+		version_add( $t_project_id, 'future', VERSION_FUTURE );
+
+		$t_list = prepare_version_list( 'released', $t_project_id );
+		$this->assertSame( array( 'future', 'released' ), $this->sortedNames( $t_list ) );
+
+		$t_list = prepare_version_list( 'released', $t_project_id, VERSION_RELEASED );
+		$this->assertSame( array( 'released' ), $this->sortedNames( $t_list ) );
+
+		# A selected version that does not exist is not listed.
+		$t_list = prepare_version_list( 'missing', $t_project_id );
+		$this->assertSame( array( 'future', 'released' ), $this->sortedNames( $t_list ) );
+	}
+
+	/**
+	 * Tests prepare_version_list() labels a version as prepare_version_string()
+	 * does, which includes its date for users who can see it.
+	 */
+	public function testPrepareVersionListLabel() {
+		$t_project_id = $this->createProject();
+		$t_date = mktime( 12, 0, 0, 3, 4, 2020 );
+		$t_version_id = version_add( $t_project_id, 'dated', VERSION_RELEASED, '', $t_date );
+		$this->setTestConfig( 'max_dropdown_length', 0 );
+
+		$this->setTestConfig( 'show_version_dates_threshold', NOBODY );
+		$this->assertSame( 'dated', prepare_version_list( '', $t_project_id )[0]['label'] );
+
+		$this->setTestConfig( 'show_version_dates_threshold', ANYBODY );
+		$t_label = prepare_version_list( '', $t_project_id )[0]['label'];
+		$this->assertSame( prepare_version_string( $t_project_id, $t_version_id, false ), $t_label );
+		$this->assertStringContainsString( date( config_get( 'short_date_format' ), $t_date ), $t_label );
+	}
+
+	/**
+	 * Tests prepare_version_list() uses the current project by default, lists
+	 * a version of each project once, and includes the project name when
+	 * there are several projects.
+	 */
+	public function testPrepareVersionListProjects() {
+		$t_project_id = $this->createProject();
+		$t_other_project_id = $this->createProject();
+		version_add( $t_project_id, 'shared', VERSION_RELEASED );
+		version_add( $t_other_project_id, 'shared', VERSION_RELEASED );
+		version_add( $t_other_project_id, 'other', VERSION_RELEASED );
+		$this->setTestConfig( 'max_dropdown_length', 0 );
+
+		project_override( $t_project_id );
+		try {
+			$this->assertSame( array( 'shared' ), $this->sortedNames( prepare_version_list() ) );
+		} finally {
+			project_override( null );
+		}
+
+		$t_list = prepare_version_list( '', array( $t_project_id, $t_other_project_id ) );
+		$this->assertSame( array( 'other', 'shared' ), $this->sortedNames( $t_list ) );
+
+		$t_other = $t_list[array_search( 'other', array_column( $t_list, 'name' ) )];
+		$this->assertStringContainsString( project_get_name( $t_other_project_id ), $t_other['label'] );
+	}
+
+	/**
+	 * Tests prepare_version_list() shortens the label to the maximum length
+	 * of dropdowns, but not the name.
+	 */
+	public function testPrepareVersionListShortensLabel() {
+		$t_project_id = $this->createProject();
+		$t_name = 'a-very-long-version-name-for-the-dropdown';
+		version_add( $t_project_id, $t_name, VERSION_RELEASED );
+
+		$this->setTestConfig( 'max_dropdown_length', 20 );
+		$t_entry = prepare_version_list( '', $t_project_id )[0];
+		$this->assertSame( $t_name, $t_entry['name'] );
+		$this->assertLessThanOrEqual( 20, mb_strlen( $t_entry['label'] ) );
+		$this->assertSame( string_shorten( $t_name, 20 ), $t_entry['label'] );
+
+		$this->setTestConfig( 'max_dropdown_length', 0 );
+		$this->assertSame( $t_name, prepare_version_list( '', $t_project_id )[0]['label'] );
+	}
+
+	/**
 	 * Gets a sorted copy of a list of ids.
 	 *
 	 * @param array $p_values The values.

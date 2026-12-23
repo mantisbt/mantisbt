@@ -916,55 +916,14 @@ function print_os_build_option_list( $p_os_build, $p_user_id = null ) {
  * @return void
  */
 function print_version_option_list( $p_version = '', $p_project_ids = null, $p_released = VERSION_ALL, $p_leading_blank = true ) {
-	if( null === $p_project_ids ) {
-		$p_project_ids = helper_get_current_project();
-	}
-	$t_project_ids = is_array( $p_project_ids ) ? $p_project_ids : array( $p_project_ids );
-
-	$t_versions = version_get_all_rows( $t_project_ids, $p_released, true );
-
-	# Ensure the selected version (if specified) is included in the list
-	# Note: Filter API specifies selected versions as an array
-	if( !is_array( $p_version ) ) {
-		if( !empty( $p_version ) ) {
-			foreach( $t_project_ids as $t_project_id ) {
-				$t_version_id = version_get_id( $p_version, $t_project_id );
-				if( $t_version_id !== false ) {
-					$t_versions[] = version_cache_row( $t_version_id );
-					break;
-				}
-			}
-		}
-	}
-
 	if( $p_leading_blank ) {
 		echo '<option value="">&nbsp;</option>';
 	}
 
-	$t_listed = array();
-	$t_max_length = config_get( 'max_dropdown_length' );
-
-	$t_show_project_name = count( $t_project_ids ) > 1;
-
-	foreach( $t_versions as $t_version ) {
-		# If the current version is obsolete, and current version not equal to $p_version,
-		# then skip it.
-		if( ( (int)$t_version['obsolete'] ) == 1 ) {
-			if( $t_version['version'] != $p_version ) {
-				continue;
-			}
-		}
-
-		$t_version_version = string_attribute( $t_version['version'] );
-
-		if( !in_array( $t_version_version, $t_listed, true ) ) {
-			$t_listed[] = $t_version_version;
-			echo '<option value="' . $t_version_version . '"';
-			check_selected( $p_version, $t_version['version'] );
-			$t_version_string = string_attribute( prepare_version_string( $t_version['project_id'], $t_version['id'], $t_show_project_name ) );
-
-			echo '>', string_shorten( $t_version_string, $t_max_length ), '</option>';
-		}
+	foreach( prepare_version_list( $p_version, $p_project_ids, $p_released ) as $t_version ) {
+		echo '<option value="' . string_attribute( $t_version['name'] ) . '"';
+		check_selected( $p_version, $t_version['name'] );
+		echo '>', string_attribute( $t_version['label'] ), '</option>';
 	}
 }
 
