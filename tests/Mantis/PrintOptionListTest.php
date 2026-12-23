@@ -244,6 +244,37 @@ class PrintOptionListTest extends MantisCoreBase {
 	}
 
 	/**
+	 * The version option list has a blank entry unless not wanted, and
+	 * the selected version.
+	 */
+	public function testPrintVersionOptionList() {
+		$t_project_id = $this->createProject();
+		version_add( $t_project_id, 'first', VERSION_RELEASED );
+		version_add( $t_project_id, 'a&b', VERSION_FUTURE );
+
+		$t_options = $this->printedOptions( function() use ( $t_project_id ) {
+			print_version_option_list( 'a&b', $t_project_id );
+		} );
+		$this->assertSame( array( '', 'a&b', 'first' ), $this->sorted( array_column( $t_options, 'value' ) ) );
+		$this->assertSame( '', $t_options[0]['value'] );
+		$t_by_value = array_column( $t_options, null, 'value' );
+		$this->assertTrue( $t_by_value['a&b']['selected'] );
+		$this->assertFalse( $t_by_value['first']['selected'] );
+		$this->assertFalse( $t_by_value['']['selected'] );
+
+		$t_html = $this->printed( function() use ( $t_project_id ) {
+			print_version_option_list( '', $t_project_id );
+		} );
+		$this->assertStringContainsString( '<option value="">&nbsp;</option>', $t_html );
+		$this->assertStringContainsString( '<option value="a&amp;b">', $t_html );
+
+		$t_options = $this->printedOptions( function() use ( $t_project_id ) {
+			print_version_option_list( '', $t_project_id, VERSION_RELEASED, false );
+		} );
+		$this->assertSame( array( 'first' ), array_column( $t_options, 'value' ) );
+	}
+
+	/**
 	 * Gets the output of a function.
 	 *
 	 * @param callable $p_function The function.

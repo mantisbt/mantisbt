@@ -302,3 +302,66 @@ function prepare_enum_list( $p_enum_name ): array {
 
 	return $t_values;
 }
+
+/**
+ * Prepares the list of versions that can be selected.
+ *
+ * It includes, for each project, the directly linked versions and the
+ * inherited versions if applicable. Obsolete versions are included only if
+ * selected. Each entry has the id and name of the version, as in other APIs,
+ * and the label to display, which is shortened to the maximum length of
+ * dropdowns.
+ *
+ * @param string|array       $p_version     The selected version, or an array of them.
+ * @param int|array|null $p_project_ids A project id, an array of ids, or null for the current project.
+ * @param int|null       $p_released    One of VERSION_ALL, VERSION_FUTURE or VERSION_RELEASED
+ *                                          to define which versions to include.
+ *
+ * @return array The versions, each with id, name and label.
+ */
+function prepare_version_list( $p_version = '', $p_project_ids = null, $p_released = VERSION_ALL ): array {
+	if( null === $p_project_ids ) {
+		$p_project_ids = helper_get_current_project();
+	}
+	$t_project_ids = is_array( $p_project_ids ) ? $p_project_ids : array( $p_project_ids );
+
+	$t_rows = version_get_all_rows( $t_project_ids, $p_released, true );
+
+	# Ensure the selected version (if specified) is included in the list
+	# Note: Filter API specifies selected versions as an array
+	if( !is_array( $p_version ) && !empty( $p_version ) ) {
+		foreach( $t_project_ids as $t_project_id ) {
+			$t_version_id = version_get_id( $p_version, $t_project_id );
+			if( $t_version_id !== false ) {
+				$t_rows[] = version_cache_row( $t_version_id );
+				break;
+			}
+		}
+	}
+
+	$t_max_length = config_get( 'max_dropdown_length' );
+	$t_show_project_name = count( $t_project_ids ) > 1;
+
+	$t_listed = array();
+	$t_versions = array();
+	foreach( $t_rows as $t_row ) {
+		# Skip an obsolete version, unless it is the selected one
+		if( ( (int)$t_row['obsolete'] ) == 1 && $t_row['version'] != $p_version ) {
+			continue;
+		}
+
+		if( in_array( $t_row['version'], $t_listed, true ) ) {
+			continue;
+		}
+		$t_listed[] = $t_row['version'];
+
+		$t_label = prepare_version_string( $t_row['project_id'], $t_row['id'], $t_show_project_name );
+		$t_versions[] = array(
+			'id' => (int)$t_row['id'],
+			'name' => $t_row['version'],
+			'label' => string_shorten( $t_label, $t_max_length ),
+		);
+	}
+
+	return $t_versions;
+}
