@@ -702,6 +702,45 @@ class PrepareTest extends MantisCoreBase {
 	}
 
 	/**
+	 * Tests prepare_profile_field_list() returns the values the user has in
+	 * their profiles, without duplicates.
+	 */
+	public function testPrepareProfileFieldList() {
+		$t_user_id = $this->createUser( REPORTER );
+		$t_first_id = profile_create( $t_user_id, 'platform 1', 'os 1', 'build 1', '' );
+		$t_second_id = profile_create( $t_user_id, 'platform 1', 'os 2', 'build 2', '' );
+
+		$this->assertSame( array( array( 'name' => 'platform 1' ) ), prepare_profile_field_list( 'platform', $t_user_id ) );
+		$this->assertSame(
+			array( array( 'name' => 'os 1' ), array( 'name' => 'os 2' ) ),
+			prepare_profile_field_list( 'os', $t_user_id ) );
+		$this->assertSame(
+			array( array( 'name' => 'build 1' ), array( 'name' => 'build 2' ) ),
+			prepare_profile_field_list( 'os_build', $t_user_id ) );
+
+		$t_other_user_id = $this->createUser( REPORTER );
+		$this->assertSame( array(), prepare_profile_field_list( 'platform', $t_other_user_id ) );
+	}
+
+	/**
+	 * Tests prepare_profile_field_list() lists each value once, sorted.
+	 */
+	public function testPrepareProfileFieldListIsSortedAndDistinct() {
+		$t_user_id = $this->createUser( REPORTER );
+		profile_create( $t_user_id, 'banana', 'os', 'build', '' );
+		profile_create( $t_user_id, 'apple', 'os', 'build', '' );
+		profile_create( $t_user_id, 'banana', 'os', 'other build', '' );
+
+		$this->assertSame(
+			array( array( 'name' => 'apple' ), array( 'name' => 'banana' ) ),
+			prepare_profile_field_list( 'platform', $t_user_id ) );
+		$this->assertSame( array( array( 'name' => 'os' ) ), prepare_profile_field_list( 'os', $t_user_id ) );
+		$this->assertSame(
+			array( array( 'name' => 'build' ), array( 'name' => 'other build' ) ),
+			prepare_profile_field_list( 'os_build', $t_user_id ) );
+	}
+
+	/**
 	 * Gets a sorted copy of a list of ids.
 	 *
 	 * @param array $p_values The values.
