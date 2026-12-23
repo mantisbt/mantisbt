@@ -1,0 +1,279 @@
+<?php
+# MantisBT - A PHP based bugtracking system
+
+# MantisBT is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 2 of the License, or
+# (at your option) any later version.
+#
+# MantisBT is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with MantisBT.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Test cases for the functions of the Print API that print option lists.
+ *
+ * @package    Tests
+ * @subpackage PrintAPI
+ * @copyright  Copyright MantisBT Team - mantisbt-dev@lists.sourceforge.net
+ * @link       http://www.mantisbt.org
+ */
+
+namespace Mantis\tests\Mantis;
+
+use DOMDocument;
+use DOMElement;
+
+/**
+ * PHPUnit tests for the option list functions of the Print API.
+ */
+class PrintOptionListTest extends MantisCoreBase {
+	/**
+	 * @var int[] Projects created by the test, to delete.
+	 */
+	private $project_ids = array();
+
+	/**
+	 * @var int[] Users created by the test, to delete.
+	 */
+	private $user_ids = array();
+
+	/**
+	 * @var array Original values of the configs set by the test, keyed by
+	 *            config name. A value of false means not set.
+	 */
+	private $config_backup = array();
+
+	/**
+	 * Logs in as the administrator.
+	 */
+	protected function setUp(): void {
+		parent::setUp();
+		self::login();
+		project_override( null );
+	}
+
+	/**
+	 * Deletes the fixtures created by the test.
+	 */
+	protected function tearDown(): void {
+		self::login();
+		project_override( null );
+		foreach( $this->user_ids as $t_user_id ) {
+			user_delete( $t_user_id );
+		}
+		foreach( $this->project_ids as $t_project_id ) {
+			project_delete( $t_project_id );
+		}
+		$this->clearProjectCaches();
+		foreach( $this->config_backup as $t_config => $t_value ) {
+			$this->restoreConfig( $t_config, $t_value );
+		}
+
+		parent::tearDown();
+	}
+
+	/**
+	 * The options of a list are printed with the id as the value by default,
+	 * and the label as the text, or the name when there is no label.
+	 */
+	public function testPrintOptionList() {
+		$t_list = array(
+			array( 'id' => 1, 'name' => 'first', 'label' => 'First' ),
+			array( 'id' => 2, 'name' => 'second' ),
+			array( 'id' => 3, 'name' => 'third', 'label' => 'Third' ),
+		);
+
+		$t_options = $this->printedOptions( function() use ( $t_list ) {
+			print_option_list( $t_list, 2 );
+		} );
+
+		$this->assertSame(
+			array(
+				array( 'value' => '1', 'text' => 'First', 'selected' => false, 'disabled' => false ),
+				array( 'value' => '2', 'text' => 'second', 'selected' => true, 'disabled' => false ),
+				array( 'value' => '3', 'text' => 'Third', 'selected' => false, 'disabled' => false ),
+			),
+			$t_options );
+	}
+
+	/**
+	 * The value of the options can be another key of the entries, and
+	 * several options can be selected.
+	 */
+	public function testPrintOptionListValueKeyAndSeveralSelected() {
+		$t_list = array(
+			array( 'id' => 1, 'name' => 'first' ),
+			array( 'id' => 2, 'name' => 'second' ),
+			array( 'id' => 3, 'name' => 'third' ),
+		);
+
+		$t_options = $this->printedOptions( function() use ( $t_list ) {
+			print_option_list( $t_list, array( 'first', 'third' ), 'name' );
+		} );
+		$this->assertSame( array( 'first', 'second', 'third' ), array_column( $t_options, 'value' ) );
+		$this->assertSame( array( true, false, true ), array_column( $t_options, 'selected' ) );
+	}
+
+	/**
+	 * An entry that is not enabled is disabled, and special characters
+	 * are escaped in the value and the text.
+	 */
+	public function testPrintOptionListDisabledAndEscaping() {
+		$t_list = array(
+			array( 'id' => 1, 'name' => 'a', 'label' => 'A & "B" <i>', 'enabled' => true ),
+			array( 'id' => 2, 'name' => 'b', 'enabled' => false ),
+			array( 'id' => 3, 'name' => 'c' ),
+		);
+
+		$t_options = $this->printedOptions( function() use ( $t_list ) {
+			print_option_list( $t_list, 0 );
+		} );
+		$this->assertSame( array( false, true, false ), array_column( $t_options, 'disabled' ) );
+		$this->assertSame( 'A & "B" <i>', $t_options[0]['text'] );
+
+		$t_html = $this->printed( function() use ( $t_list ) {
+			print_option_list( $t_list, 0 );
+		} );
+		$this->assertStringContainsString( '>A &amp; &quot;B&quot; &lt;i&gt;</option>', $t_html );
+
+		$t_list = array( array( 'name' => 'x"y&z', 'label' => 'label' ) );
+		$t_html = $this->printed( function() use ( $t_list ) {
+			print_option_list( $t_list, 'x"y&z', 'name' );
+		} );
+		$this->assertStringContainsString( '<option value="x&quot;y&amp;z" selected="selected">', $t_html );
+
+		$this->assertSame( '', $this->printed( function() {
+			print_option_list( array(), 0 );
+		} ) );
+	}
+
+	/**
+	 * Gets the output of a function.
+	 *
+	 * @param callable $p_function The function.
+	 *
+	 * @return string The output.
+	 */
+	private function printed( callable $p_function ): string {
+		ob_start();
+		try {
+			$p_function();
+		} finally {
+			$t_output = ob_get_clean();
+		}
+
+		return $t_output;
+	}
+
+	/**
+	 * Gets the options printed by a function.
+	 *
+	 * @param callable $p_function The function.
+	 *
+	 * @return array The options, each with value, text, selected and disabled.
+	 */
+	private function printedOptions( callable $p_function ): array {
+		return $this->parseOptions( $this->printed( $p_function ) );
+	}
+
+	/**
+	 * Parses the options in HTML.
+	 *
+	 * @param string $p_html The HTML.
+	 *
+	 * @return array The options, each with value, text, selected and disabled.
+	 */
+	private function parseOptions( string $p_html ): array {
+		$t_doc = new DOMDocument();
+		$t_doc->loadHTML( '<html><head><meta charset="utf-8"></head><body><select>' . $p_html . '</select></body></html>' );
+
+		$t_options = array();
+		/** @var DOMElement $t_element */
+		foreach( $t_doc->getElementsByTagName( 'option' ) as $t_element ) {
+			$t_options[] = array(
+				'value' => $t_element->getAttribute( 'value' ),
+				'text' => $t_element->textContent,
+				'selected' => $t_element->hasAttribute( 'selected' ),
+				'disabled' => $t_element->hasAttribute( 'disabled' ),
+			);
+		}
+
+		return $t_options;
+	}
+
+	/**
+	 * Sorts values.
+	 *
+	 * @param array $p_values The values.
+	 * @param bool  $p_as_strings True to sort as strings.
+	 *
+	 * @return array The sorted values.
+	 */
+	private function sorted( array $p_values, bool $p_as_strings = false ): array {
+		sort( $p_values, $p_as_strings ? SORT_STRING : SORT_REGULAR );
+
+		return $p_values;
+	}
+
+	/**
+	 * Sets a configuration for the test.
+	 *
+	 * @param string $p_config The configuration option name.
+	 * @param mixed  $p_value  The value.
+	 */
+	private function setTestConfig( string $p_config, $p_value ): void {
+		$t_old = $this->setConfig( $p_config, $p_value );
+		if( !array_key_exists( $p_config, $this->config_backup ) ) {
+			$this->config_backup[$p_config] = $t_old;
+		}
+	}
+
+	/**
+	 * Creates a project.
+	 *
+	 * @return int The project id.
+	 */
+	private function createProject(): int {
+		$t_project_id = project_create( __CLASS__ . ' ' . rand( 1, 1000000 ), '', 30 );
+		$this->project_ids[] = $t_project_id;
+		$this->clearProjectCaches();
+
+		return $t_project_id;
+	}
+
+	/**
+	 * Clears the caches that depend on the projects that exist.
+	 */
+	private function clearProjectCaches(): void {
+		foreach( array( 'hierarchy', 'inheritance' ) as $t_cache ) {
+			foreach( array( '', '_enabled', '_all' ) as $t_suffix ) {
+				$GLOBALS['g_cache_project_' . $t_cache . $t_suffix] = null;
+			}
+		}
+		$GLOBALS['g_user_accessible_projects_cache'] = null;
+		$GLOBALS['g_user_accessible_subprojects_cache'] = null;
+		category_cache_flush();
+		version_cache_clear();
+	}
+
+	/**
+	 * Creates a user.
+	 *
+	 * @param int $p_access_level The access level of the user.
+	 *
+	 * @return int The user id.
+	 */
+	private function createUser( int $p_access_level ): int {
+		$t_username = 'print_option_' . rand( 1, 1000000 );
+		user_create( $t_username, 'password', $t_username . '@localhost.localdomain', $p_access_level, false, true );
+		$t_user_id = (int)user_get_id_by_name( $t_username );
+		$this->user_ids[] = $t_user_id;
+
+		return $t_user_id;
+	}
+}
