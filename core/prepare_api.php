@@ -33,6 +33,7 @@
  * @uses lang_api.php
  * @uses profile_api.php
  * @uses project_api.php
+ * @uses relationship_api.php
  * @uses string_api.php
  * @uses user_api.php
  * @uses version_api.php
@@ -48,6 +49,7 @@ require_api( 'helper_api.php' );
 require_api( 'lang_api.php' );
 require_api( 'profile_api.php' );
 require_api( 'project_api.php' );
+require_api( 'relationship_api.php' );
 require_api( 'string_api.php' );
 require_api( 'user_api.php' );
 require_api( 'version_api.php' );
@@ -473,4 +475,46 @@ function prepare_profile_field_list( $p_field, $p_user_id = null ): array {
 	}
 
 	return $t_values;
+}
+
+/**
+ * Prepares the list of relationship types.
+ *
+ * Each entry has the id and name of the type, as in other APIs, and the label
+ * to display.
+ *
+ * @param bool $p_include_any  True to include an entry for any type.
+ * @param bool $p_include_none True to include an entry for no relationship.
+ *
+ * @return array The types, each with id, name and label.
+ */
+function prepare_relationship_type_list( $p_include_any = false, $p_include_none = false ): array {
+	global $g_relationships;
+
+	$t_types = array();
+	if( $p_include_any ) {
+		$t_types[] = array(
+			'id' => BUG_REL_ANY,
+			'name' => 'any',
+			'label' => '[' . lang_get( 'any' ) . ']',
+		);
+	}
+
+	if( $p_include_none ) {
+		$t_types[] = array(
+			'id' => BUG_REL_NONE,
+			'name' => 'none',
+			'label' => '[' . lang_get( 'none' ) . ']',
+		);
+	}
+
+	foreach( $g_relationships as $t_type => $t_relationship ) {
+		$t_types[] = array(
+			'id' => $t_type,
+			'name' => relationship_get_name_for_api( $t_type ),
+			'label' => lang_get( $t_relationship['#description'] ),
+		);
+	}
+
+	return $t_types;
 }

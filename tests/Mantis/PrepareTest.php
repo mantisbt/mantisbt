@@ -741,6 +741,43 @@ class PrepareTest extends MantisCoreBase {
 	}
 
 	/**
+	 * Tests prepare_relationship_type_list() lists the relationship types
+	 * with the any and none entries only on request.
+	 */
+	public function testPrepareRelationshipTypeList() {
+		$t_types = prepare_relationship_type_list();
+		$t_ids = array_column( $t_types, 'id' );
+		$this->assertNotContains( BUG_REL_ANY, $t_ids );
+		$this->assertNotContains( BUG_REL_NONE, $t_ids );
+		$this->assertContains( BUG_RELATED, $t_ids );
+		$this->assertContains( BUG_DUPLICATE, $t_ids );
+
+		$t_related = $t_types[array_search( BUG_RELATED, $t_ids )];
+		$this->assertSame( 'related-to', $t_related['name'] );
+		$this->assertSame( relationship_get_description_src_side( BUG_RELATED ), $t_related['label'] );
+
+		$t_with_any = prepare_relationship_type_list( true, false );
+		$this->assertSame(
+			array( 'id' => BUG_REL_ANY, 'name' => 'any', 'label' => '[' . lang_get( 'any' ) . ']' ),
+			$t_with_any[0] );
+		$this->assertCount( count( $t_types ) + 1, $t_with_any );
+
+		$t_with_none = prepare_relationship_type_list( false, true );
+		$this->assertSame(
+			array( 'id' => BUG_REL_NONE, 'name' => 'none', 'label' => '[' . lang_get( 'none' ) . ']' ),
+			$t_with_none[0] );
+
+		$t_with_both = prepare_relationship_type_list( true, true );
+		$this->assertSame( array( BUG_REL_ANY, BUG_REL_NONE ), array_slice( array_column( $t_with_both, 'id' ), 0, 2 ) );
+		$this->assertCount( count( $t_types ) + 2, $t_with_both );
+
+		# The types follow the order they are defined in.
+		global $g_relationships;
+		$this->assertSame( array_keys( $g_relationships ), array_column( $t_types, 'id' ) );
+		$this->assertSame( array_keys( $g_relationships ), array_slice( array_column( $t_with_both, 'id' ), 2 ) );
+	}
+
+	/**
 	 * Gets a sorted copy of a list of ids.
 	 *
 	 * @param array $p_values The values.

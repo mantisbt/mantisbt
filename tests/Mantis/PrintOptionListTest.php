@@ -338,6 +338,40 @@ class PrintOptionListTest extends MantisCoreBase {
 	}
 
 	/**
+	 * The relationship list box has the relationship types, with the
+	 * default selected, and the entries for any and none on request.
+	 */
+	public function testPrintRelationshipListBox() {
+		$t_html = $this->printed( function() {
+			print_relationship_list_box( BUG_RELATED, 'rel_type', false, true );
+		} );
+
+		$t_doc = new DOMDocument();
+		$t_doc->loadHTML( '<html><body>' . $t_html . '</body></html>' );
+		$t_select = $t_doc->getElementsByTagName( 'select' )->item( 0 );
+		$this->assertSame( 'rel_type', $t_select->getAttribute( 'name' ) );
+		$this->assertSame( 'input-sm', $t_select->getAttribute( 'class' ) );
+
+		$t_options = $this->parseOptions( $t_html );
+		$t_by_value = array_column( $t_options, null, 'value' );
+		$this->assertSame( (string)BUG_REL_NONE, $t_options[0]['value'] );
+		$this->assertSame( '[' . lang_get( 'none' ) . ']', $t_options[0]['text'] );
+		$this->assertArrayNotHasKey( (string)BUG_REL_ANY, $t_by_value );
+		$this->assertTrue( $t_by_value[(string)BUG_RELATED]['selected'] );
+		$this->assertFalse( $t_by_value[(string)BUG_DUPLICATE]['selected'] );
+		$this->assertSame( relationship_get_description_src_side( BUG_RELATED ), $t_by_value[(string)BUG_RELATED]['text'] );
+
+		$t_html = $this->printed( function() {
+			print_relationship_list_box( BUG_REL_ANY, 'type', true, false, 'my-class' );
+		} );
+		$t_options = $this->parseOptions( $t_html );
+		$this->assertSame( (string)BUG_REL_ANY, $t_options[0]['value'] );
+		$this->assertTrue( $t_options[0]['selected'] );
+		$this->assertStringContainsString( 'class="my-class" name="type"', $t_html );
+		$this->assertNotContains( (string)BUG_REL_NONE, array_column( $t_options, 'value' ) );
+	}
+
+	/**
 	 * Gets the output of a function.
 	 *
 	 * @param callable $p_function The function.
