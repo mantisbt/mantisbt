@@ -803,22 +803,7 @@ function print_profile_option_list_from_profiles( array $p_profiles, $p_select_i
  * @return void
  */
 function print_category_option_list( $p_category_id = 0, $p_project_id = null, $p_enabled_only = false ) {
-	if( null === $p_project_id ) {
-		$t_project_id = helper_get_current_project();
-	} else {
-		$t_project_id = $p_project_id;
-	}
-
-	$t_cat_arr = category_get_all_rows( $t_project_id, null, true, $p_enabled_only );
-
-	# Add the current category if it is not in the list
-	if( $p_category_id != 0
-        && !in_array( $p_category_id, array_column( $t_cat_arr, 'id' ) )
-    ) {
-		$t_category_row = category_get_row( $p_category_id );
-		$t_category_row['project_name'] = project_get_name( $t_category_row['project_id'] );
-		$t_cat_arr[] = $t_category_row;
-	}
+	$t_categories = prepare_category_list( $p_category_id, $p_project_id, $p_enabled_only );
 
 	if( config_get( 'allow_no_category' ) ) {
 		echo '<option value="0"';
@@ -827,9 +812,9 @@ function print_category_option_list( $p_category_id = 0, $p_project_id = null, $
 		echo category_full_name( 0, false );
 		echo '</option>', PHP_EOL;
 	} else {
-		if( 0 == $p_category_id && count( $t_cat_arr ) == 1 ) {
+		if( 0 == $p_category_id && count( $t_categories ) == 1 ) {
 			# Single option are selected by default
-			$p_category_id = (int) $t_cat_arr[0]['id'];
+			$p_category_id = $t_categories[0]['id'];
 		}
 		echo '<option value="" disabled hidden';
 		check_selected( $p_category_id, 0 );
@@ -838,19 +823,12 @@ function print_category_option_list( $p_category_id = 0, $p_project_id = null, $
 		echo '</option>', PHP_EOL;
 	}
 
-	foreach( $t_cat_arr as $t_category_row ) {
-		$t_category_id = (int)$t_category_row['id'];
-		$t_disabled = !category_is_enabled( $t_category_id );
-		$t_category_name = category_full_name(
-			$t_category_id,
-			$t_category_row['project_id'] != $t_project_id
-		);
-
-		echo '<option value="' . $t_category_id . '"';
-		check_selected( $p_category_id, $t_category_id );
-		check_disabled( $t_disabled );
+	foreach( $t_categories as $t_category ) {
+		echo '<option value="' . $t_category['id'] . '"';
+		check_selected( $p_category_id, $t_category['id'] );
+		check_disabled( !$t_category['enabled'] );
 		echo '>';
-		echo string_attribute( $t_category_name ), '</option>', PHP_EOL;
+		echo string_attribute( $t_category['label'] ), '</option>', PHP_EOL;
 	}
 }
 

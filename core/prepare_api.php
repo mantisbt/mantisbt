@@ -26,8 +26,10 @@
  * @link http://www.mantisbt.org
  *
  * @uses access_api.php
+ * @uses category_api.php
  * @uses config_api.php
  * @uses constant_inc.php
+ * @uses helper_api.php
  * @uses string_api.php
  * @uses user_api.php
  * @uses version_api.php
@@ -36,8 +38,10 @@
 use Mantis\Exceptions\ClientException;
 
 require_api( 'access_api.php' );
+require_api( 'category_api.php' );
 require_api( 'config_api.php' );
 require_api( 'constant_inc.php' );
+require_api( 'helper_api.php' );
 require_api( 'string_api.php' );
 require_api( 'user_api.php' );
 require_api( 'version_api.php' );
@@ -225,3 +229,48 @@ function prepare_avatar( $p_avatar, $p_class_prefix, $p_size ) {
 			'</a></div>';
 }
 
+/**
+ * Prepares the list of categories that can be selected for an issue.
+ *
+ * Each entry has the id and name of the category, as in other APIs, the
+ * label to display, which includes the project name for the categories that
+ * are not of the project, and whether the category is enabled.
+ *
+ * Since categories can be orphaned, the category specified is added to the
+ * list if it is not already in it.
+ *
+ * @param int      $p_category_id  The selected category id, or 0 for none.
+ * @param int|null $p_project_id   The project id, or null for the current project.
+ * @param bool      $p_enabled_only True to exclude disabled categories.
+ *
+ * @return array The categories, each with id, name, label and enabled.
+ */
+function prepare_category_list( $p_category_id = 0, $p_project_id = null, $p_enabled_only = false ): array {
+	if( null === $p_project_id ) {
+		$t_project_id = helper_get_current_project();
+	} else {
+		$t_project_id = $p_project_id;
+	}
+
+	$t_rows = category_get_all_rows( $t_project_id, null, true, $p_enabled_only );
+
+	# Add the selected category if it is not in the list
+	if( $p_category_id != 0
+		&& !in_array( $p_category_id, array_column( $t_rows, 'id' ) )
+	) {
+		$t_rows[] = category_get_row( $p_category_id );
+	}
+
+	$t_categories = array();
+	foreach( $t_rows as $t_row ) {
+		$t_category_id = (int)$t_row['id'];
+		$t_categories[] = array(
+			'id' => $t_category_id,
+			'name' => $t_row['name'],
+			'label' => category_full_name( $t_category_id, $t_row['project_id'] != $t_project_id ),
+			'enabled' => category_is_enabled( $t_category_id ),
+		);
+	}
+
+	return $t_categories;
+}
