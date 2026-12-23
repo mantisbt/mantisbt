@@ -5221,7 +5221,7 @@ $g_log_destination = '';
 /**
  * Indicates the access level required for a user to see the log output.
  *
-	 * This is only used when {@see $g_log_destination} is 'page'.
+ * This is only used when {@see $g_log_destination} is 'page'.
  *
  * Note that this threshold is compared against the user's global access level,
  * rather than the one from the currently active project.
