@@ -31,6 +31,7 @@
  * @uses constant_inc.php
  * @uses helper_api.php
  * @uses lang_api.php
+ * @uses profile_api.php
  * @uses project_api.php
  * @uses string_api.php
  * @uses user_api.php
@@ -45,6 +46,7 @@ require_api( 'config_api.php' );
 require_api( 'constant_inc.php' );
 require_api( 'helper_api.php' );
 require_api( 'lang_api.php' );
+require_api( 'profile_api.php' );
 require_api( 'project_api.php' );
 require_api( 'string_api.php' );
 require_api( 'user_api.php' );
@@ -453,4 +455,22 @@ function prepare_user_list( $p_user_id, $p_project_id = null, $p_access = ANYBOD
 	}
 
 	return $t_list;
+}
+
+/**
+ * Prepares the list of values that the user has used in their profiles for
+ * one of the profile fields.
+ *
+ * @param string       $p_field   The field: 'platform', 'os' or 'os_build'.
+ * @param int|null $p_user_id The user id, or null for the current user.
+ *
+ * @return array The values, each with name, which is also the label.
+ */
+function prepare_profile_field_list( $p_field, $p_user_id = null ): array {
+	$t_values = array();
+	foreach( profile_get_field_all_for_user( $p_field, $p_user_id ) as $t_value ) {
+		$t_values[] = array( 'name' => $t_value );
+	}
+
+	return $t_values;
 }

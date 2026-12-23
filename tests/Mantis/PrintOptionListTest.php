@@ -306,6 +306,38 @@ class PrintOptionListTest extends MantisCoreBase {
 	}
 
 	/**
+	 * The platform, OS and OS build option lists have the values of the
+	 * profiles of the user, with the current one selected.
+	 */
+	public function testPrintProfileFieldOptionLists() {
+		$t_user_id = $this->createUser( REPORTER );
+		$t_profile_id = profile_create( $t_user_id, 'platform "1"', 'os 1', 'build 1', '' );
+
+		$t_options = $this->printedOptions( function() use ( $t_user_id ) {
+			print_platform_option_list( 'platform "1"', $t_user_id );
+		} );
+		$this->assertSame(
+			array( array( 'value' => 'platform "1"', 'text' => 'platform "1"', 'selected' => true, 'disabled' => false ) ),
+			$t_options );
+
+		$t_options = $this->printedOptions( function() use ( $t_user_id ) {
+			print_os_option_list( 'other', $t_user_id );
+		} );
+		$this->assertSame(
+			array( array( 'value' => 'os 1', 'text' => 'os 1', 'selected' => false, 'disabled' => false ) ),
+			$t_options );
+
+		$t_options = $this->printedOptions( function() use ( $t_user_id ) {
+			print_os_build_option_list( 'build 1', $t_user_id );
+		} );
+		$this->assertSame(
+			array( array( 'value' => 'build 1', 'text' => 'build 1', 'selected' => true, 'disabled' => false ) ),
+			$t_options );
+
+		profile_delete( $t_user_id, $t_profile_id );
+	}
+
+	/**
 	 * Gets the output of a function.
 	 *
 	 * @param callable $p_function The function.

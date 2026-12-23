@@ -799,12 +799,10 @@ function print_category_filter_option_list( $p_category_name = '', $p_project_id
  * @return void
  */
 function print_platform_option_list( $p_platform, $p_user_id = null ) {
-	$t_platforms_array = profile_get_field_all_for_user( 'platform', $p_user_id );
-
-	foreach( $t_platforms_array as $t_platform_unescaped ) {
-		$t_platform = string_attribute( $t_platform_unescaped );
+	foreach( prepare_profile_field_list( 'platform', $p_user_id ) as $t_platform_value ) {
+		$t_platform = string_attribute( $t_platform_value['name'] );
 		echo '<option value="' . $t_platform . '"';
-		check_selected( $p_platform, $t_platform_unescaped );
+		check_selected( $p_platform, $t_platform_value['name'] );
 		echo '>' . $t_platform . '</option>';
 	}
 }
@@ -816,12 +814,10 @@ function print_platform_option_list( $p_platform, $p_user_id = null ) {
  * @return void
  */
 function print_os_option_list( $p_os, $p_user_id = null ) {
-	$t_os_array = profile_get_field_all_for_user( 'os', $p_user_id );
-
-	foreach( $t_os_array as $t_os_unescaped ) {
-		$t_os = string_attribute( $t_os_unescaped );
+	foreach( prepare_profile_field_list( 'os', $p_user_id ) as $t_os_value ) {
+		$t_os = string_attribute( $t_os_value['name'] );
 		echo '<option value="' . $t_os . '"';
-		check_selected( $p_os, $t_os_unescaped );
+		check_selected( $p_os, $t_os_value['name'] );
 		echo '>' . $t_os . '</option>';
 	}
 }
@@ -833,12 +829,10 @@ function print_os_option_list( $p_os, $p_user_id = null ) {
  * @return void
  */
 function print_os_build_option_list( $p_os_build, $p_user_id = null ) {
-	$t_os_build_array = profile_get_field_all_for_user( 'os_build', $p_user_id );
-
-	foreach( $t_os_build_array as $t_os_build_unescaped ) {
-		$t_os_build = string_attribute( $t_os_build_unescaped );
+	foreach( prepare_profile_field_list( 'os_build', $p_user_id ) as $t_os_build_value ) {
+		$t_os_build = string_attribute( $t_os_build_value['name'] );
 		echo '<option value="' . $t_os_build . '"';
-		check_selected( $p_os_build, $t_os_build_unescaped );
+		check_selected( $p_os_build, $t_os_build_value['name'] );
 		echo '>' . $t_os_build . '</option>';
 	}
 }
