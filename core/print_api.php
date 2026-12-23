@@ -304,69 +304,10 @@ function print_captcha_input( $p_field_name ) {
  * @return void
  */
 function print_user_option_list( $p_user_id, $p_project_id = null, $p_access = ANYBODY ) {
-	$t_current_user = auth_get_current_user_id();
-
-	if( null === $p_project_id ) {
-		$p_project_id = helper_get_current_project();
-	}
-
-	if( $p_project_id === ALL_PROJECTS ) {
-		$t_projects = user_get_accessible_projects( $t_current_user );
-
-		# Get list of users having access level for all accessible projects
-		$t_users = array();
-		foreach( $t_projects as $t_project_id ) {
-			$t_project_users_list = project_get_all_user_rows( $t_project_id, $p_access );
-			# Do a 'smart' merge of the project's user list, into an
-			# associative array (to remove duplicates)
-			foreach( $t_project_users_list as $t_id => $t_user ) {
-				$t_users[$t_id] = $t_user;
-			}
-			# Clear the array to release memory
-			unset( $t_project_users_list );
-		}
-		unset( $t_projects );
-	} else {
-		$t_users = project_get_all_user_rows( $p_project_id, $p_access );
-	}
-
-	# Add the specified user ID to the list
-	# If we have an array of user IDs, then we've been called from a filter
-	# so don't add anything
-	if( !is_array( $p_user_id ) &&
-		$p_user_id != NO_USER &&
-		!array_key_exists( $p_user_id, $t_users )
-	) {
-		$t_row = user_cache_row( $p_user_id, /* trigger_error */ false );
-		if( $t_row === false ) {
-			# User doesn't exist - create a dummy record for display purposes
-			$t_name = user_get_name( $p_user_id );
-			$t_row = array(
-				'id' => $p_user_id,
-				'username' => $t_name,
-				'realname' => $t_name,
-			);
-		}
-		$t_users[$p_user_id] = $t_row;
-	}
-
-	$t_display = array();
-	$t_sort = array();
-
-	foreach( $t_users as $t_key => $t_user ) {
-		$t_display[] = user_get_expanded_name_from_row( $t_user );
-		$t_sort[] = user_get_name_for_sorting_from_row( $t_user );
-	}
-
-	array_multisort( $t_sort, SORT_ASC, SORT_STRING, $t_users, $t_display );
-	unset( $t_sort );
-
-	$t_count = count( $t_users );
-	for( $i = 0;$i < $t_count;$i++ ) {
-		$t_row = $t_users[$i];
-		echo '<option value="' . $t_row['id'] . '" ';
-		check_selected( $p_user_id, (int)$t_row['id'] );
-		echo '>' . string_attribute( $t_display[$i] ) . '</option>';
+	foreach( prepare_user_list( $p_user_id, $p_project_id, $p_access ) as $t_user ) {
+		echo '<option value="' . $t_user['id'] . '" ';
+		check_selected( $p_user_id, $t_user['id'] );
+		echo '>' . string_attribute( $t_user['label'] ) . '</option>';
 	}
 }
 
