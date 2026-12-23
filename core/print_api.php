@@ -2212,26 +2212,15 @@ function print_option_list( array $p_list, $p_selected, $p_value_key = 'id' ) {
  * @return void
  */
 function print_relationship_list_box( $p_default_rel_type = BUG_REL_ANY, $p_select_name = 'rel_type', $p_include_any = false, $p_include_none = false, $p_input_css = "input-sm" ) {
-	global $g_relationships;
-	?>
-<select class="<?php echo $p_input_css ?>" name="<?php echo $p_select_name?>">
-<?php if( $p_include_any ) {?>
-<option value="<?php echo BUG_REL_ANY ?>" <?php echo( $p_default_rel_type == BUG_REL_ANY ? ' selected="selected"' : '' )?>>[<?php echo lang_get( 'any' )?>]</option>
-<?php
+	echo '<select class="', $p_input_css, '" name="', $p_select_name, '">', "\n";
+	foreach( prepare_relationship_type_list( $p_include_any, $p_include_none ) as $t_type ) {
+		echo '<option value="', $t_type['id'], '"';
+		if( $p_default_rel_type == $t_type['id'] ) {
+			echo ' selected="selected"';
+		}
+		echo '>', string_attribute( $t_type['label'] ), '</option>', "\n";
 	}
-
-	if( $p_include_none ) {?>
-<option value="<?php echo BUG_REL_NONE ?>" <?php echo( $p_default_rel_type == BUG_REL_NONE ? ' selected="selected"' : '' )?>>[<?php echo lang_get( 'none' )?>]</option>
-<?php
-	}
-
-	foreach( $g_relationships as $t_type => $t_relationship ) {
-		?>
-<option value="<?php echo $t_type?>"<?php echo( $p_default_rel_type == $t_type ? ' selected="selected"' : '' )?>><?php echo lang_get( $t_relationship['#description'] )?></option>
-<?php
-	}?>
-</select>
-<?php
+	echo '</select>', "\n";
 }
 
 /**
