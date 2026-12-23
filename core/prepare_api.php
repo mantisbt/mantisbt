@@ -30,6 +30,7 @@
  * @uses config_api.php
  * @uses constant_inc.php
  * @uses helper_api.php
+ * @uses lang_api.php
  * @uses string_api.php
  * @uses user_api.php
  * @uses version_api.php
@@ -42,6 +43,7 @@ require_api( 'category_api.php' );
 require_api( 'config_api.php' );
 require_api( 'constant_inc.php' );
 require_api( 'helper_api.php' );
+require_api( 'lang_api.php' );
 require_api( 'string_api.php' );
 require_api( 'user_api.php' );
 require_api( 'version_api.php' );
@@ -273,4 +275,30 @@ function prepare_category_list( $p_category_id = 0, $p_project_id = null, $p_ena
 	}
 
 	return $t_categories;
+}
+
+/**
+ * Prepares the list of values of an enumeration.
+ *
+ * Each entry has the id and name of the value, as in other APIs, and the
+ * localized label to display.
+ *
+ * @param string $p_enum_name Name of the enumeration (e.g. 'severity').
+ *
+ * @return array The values, each with id, name and label.
+ */
+function prepare_enum_list( $p_enum_name ): array {
+	$t_enum_string = config_get( $p_enum_name . '_enum_string' );
+	$t_localized_string = lang_get( $p_enum_name . '_enum_string' );
+
+	$t_values = array();
+	foreach( MantisEnum::getValues( $t_enum_string ) as $t_id ) {
+		$t_values[] = array(
+			'id' => $t_id,
+			'name' => MantisEnum::getLabel( $t_enum_string, $t_id ),
+			'label' => MantisEnum::getLocalizedLabel( $t_enum_string, $t_localized_string, $t_id ),
+		);
+	}
+
+	return $t_values;
 }

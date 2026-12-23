@@ -26,6 +26,8 @@
 namespace Mantis\tests\Mantis;
 
 use Mantis\Exceptions\ClientException;
+use MantisEnum;
+
 /**
  * MantisBT Prepare API test cases
  */
@@ -404,6 +406,50 @@ class PrepareTest extends MantisCoreBase {
 		} finally {
 			project_override( null );
 		}
+	}
+
+	/**
+	 * Tests prepare_enum_list() returns the id, name and localized label of
+	 * each value of the enumeration, in order.
+	 */
+	public function testPrepareEnumList() {
+		$t_list = prepare_enum_list( 'severity' );
+
+		$t_enum_string = config_get( 'severity_enum_string' );
+		$this->assertSame( MantisEnum::getValues( $t_enum_string ), array_column( $t_list, 'id' ) );
+
+		foreach( $t_list as $t_entry ) {
+			$this->assertSame( array( 'id', 'name', 'label' ), array_keys( $t_entry ) );
+			$this->assertIsInt( $t_entry['id'] );
+		}
+
+		$t_minor = $t_list[array_search( MINOR, array_column( $t_list, 'id' ) )];
+		$this->assertSame( 'minor', $t_minor['name'] );
+		$this->assertSame(
+			MantisEnum::getLocalizedLabel( $t_enum_string, lang_get( 'severity_enum_string' ), MINOR ),
+			$t_minor['label'] );
+	}
+
+	/**
+	 * Tests prepare_enum_list() follows the configuration of the
+	 * enumeration, whichever it is.
+	 */
+	public function testPrepareEnumListFollowsConfig() {
+		$this->setTestConfig( 'severity_enum_string', '10:low,20:high' );
+
+		$t_list = prepare_enum_list( 'severity' );
+		$this->assertSame( array( 10, 20 ), array_column( $t_list, 'id' ) );
+		$this->assertSame( array( 'low', 'high' ), array_column( $t_list, 'name' ) );
+		foreach( $t_list as $t_entry ) {
+			$this->assertSame(
+				MantisEnum::getLocalizedLabel( '10:low,20:high', lang_get( 'severity_enum_string' ), $t_entry['id'] ),
+				$t_entry['label'] );
+		}
+
+		$t_status = prepare_enum_list( 'status' );
+		$this->assertContains( NEW_, array_column( $t_status, 'id' ) );
+		$this->assertContains( CLOSED, array_column( $t_status, 'id' ) );
+		$this->assertContains( 'new', array_column( $t_status, 'name' ) );
 	}
 
 	/**

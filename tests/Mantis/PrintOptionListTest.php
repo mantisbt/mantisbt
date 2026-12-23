@@ -213,6 +213,37 @@ class PrintOptionListTest extends MantisCoreBase {
 	}
 
 	/**
+	 * The enumeration option list has all the values, with the current
+	 * one, or ones, selected.
+	 */
+	public function testPrintEnumStringOptionList() {
+		$t_values = \MantisEnum::getValues( config_get( 'severity_enum_string' ) );
+
+		$t_options = $this->printedOptions( function() {
+			print_enum_string_option_list( 'severity', MINOR );
+		} );
+		$this->assertSame( array_map( 'strval', $t_values ), array_column( $t_options, 'value' ) );
+		$t_selected = array_column( array_filter( $t_options, function( $p_option ) {
+			return $p_option['selected'];
+		} ), 'value' );
+		$this->assertSame( array( (string)MINOR ), $t_selected );
+		$this->assertSame(
+			\MantisEnum::getLocalizedLabel( config_get( 'severity_enum_string' ), lang_get( 'severity_enum_string' ), MINOR ),
+			array_column( $t_options, null, 'value' )[(string)MINOR]['text'] );
+
+		$t_options = $this->printedOptions( function() {
+			print_enum_string_option_list( 'severity', array( MINOR, MAJOR ) );
+		} );
+		$this->assertSame( 2, count( array_filter( array_column( $t_options, 'selected' ) ) ) );
+
+		# The value is converted to integer, so a string selects it too.
+		$t_options = $this->printedOptions( function() {
+			print_enum_string_option_list( 'severity', (string)MINOR );
+		} );
+		$this->assertSame( 1, count( array_filter( array_column( $t_options, 'selected' ) ) ) );
+	}
+
+	/**
 	 * Gets the output of a function.
 	 *
 	 * @param callable $p_function The function.
