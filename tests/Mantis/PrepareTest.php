@@ -568,6 +568,140 @@ class PrepareTest extends MantisCoreBase {
 	}
 
 	/**
+	 * Tests prepare_user_list() lists the users with the access level, sorted
+	 * by name, with their id, username and display name.
+	 */
+	public function testPrepareUserList() {
+		$t_project_id = $this->createProject();
+		$t_reporter_id = $this->createUser( REPORTER );
+		$t_developer_id = $this->createUser( DEVELOPER, 'Zed Developer' );
+		$t_updater_id = $this->createUser( UPDATER );
+
+		$t_ids = array_column( prepare_user_list( NO_USER, $t_project_id, DEVELOPER ), 'id' );
+		$this->assertContains( $t_developer_id, $t_ids );
+		$this->assertNotContains( $t_updater_id, $t_ids );
+		$this->assertNotContains( $t_reporter_id, $t_ids );
+
+		$t_ids = array_column( prepare_user_list( NO_USER, $t_project_id, UPDATER ), 'id' );
+		$this->assertContains( $t_updater_id, $t_ids );
+		$this->assertContains( $t_developer_id, $t_ids );
+		$this->assertNotContains( $t_reporter_id, $t_ids );
+
+		$t_list = prepare_user_list( NO_USER, $t_project_id, REPORTER );
+		$t_ids = array_column( $t_list, 'id' );
+		$t_developer = $t_list[array_search( $t_developer_id, $t_ids )];
+		$this->assertSame( array( 'id', 'name', 'label' ), array_keys( $t_developer ) );
+		$this->assertSame( user_get_username( $t_developer_id ), $t_developer['name'] );
+		$this->assertSame( user_get_expanded_name_from_row( user_cache_row( $t_developer_id ) ), $t_developer['label'] );
+
+		$t_sorted = array();
+		foreach( $t_ids as $t_id ) {
+			$t_sorted[] = user_get_name_for_sorting_from_row( user_cache_row( $t_id ) );
+		}
+		$t_expected = $t_sorted;
+		sort( $t_expected, SORT_STRING );
+		$this->assertSame( $t_expected, $t_sorted );
+	}
+
+	/**
+	 * Tests prepare_user_list() labels users with their real name and
+	 * username when real names are shown, and with the username otherwise.
+	 */
+	public function testPrepareUserListDisplayName() {
+		$t_project_id = $this->createProject();
+		$t_user_id = $this->createUser( DEVELOPER, 'Zed Developer' );
+		$t_username = user_get_username( $t_user_id );
+
+		$this->setTestConfig( 'show_realname', ON );
+		$t_list = prepare_user_list( NO_USER, $t_project_id, DEVELOPER );
+		$t_entry = $t_list[array_search( $t_user_id, array_column( $t_list, 'id' ) )];
+		$this->assertSame( 'Zed Developer (' . $t_username . ')', $t_entry['label'] );
+		$this->assertSame( $t_username, $t_entry['name'] );
+
+		$this->setTestConfig( 'show_realname', OFF );
+		$t_list = prepare_user_list( NO_USER, $t_project_id, DEVELOPER );
+		$t_entry = $t_list[array_search( $t_user_id, array_column( $t_list, 'id' ) )];
+		$this->assertSame( $t_username, $t_entry['label'] );
+	}
+
+	/**
+	 * Tests prepare_user_list() lists only the users who are members of a
+	 * private project, or have the access level to see all of them.
+	 */
+	public function testPrepareUserListPrivateProject() {
+		$t_project_id = $this->createProject();
+		project_update( $t_project_id, project_get_name( $t_project_id ), '', 30, VS_PRIVATE, '', true, true );
+		$t_member_id = $this->createUser( REPORTER );
+		$t_other_id = $this->createUser( REPORTER );
+		project_add_user( $t_project_id, $t_member_id, REPORTER );
+		$this->clearProjectCaches();
+
+		$t_ids = array_column( prepare_user_list( NO_USER, $t_project_id, REPORTER ), 'id' );
+		$this->assertContains( $t_member_id, $t_ids );
+		$this->assertNotContains( $t_other_id, $t_ids );
+	}
+
+	/**
+	 * Tests prepare_user_list() excludes disabled users, unless selected.
+	 */
+	public function testPrepareUserListDisabledUser() {
+		$t_project_id = $this->createProject();
+		$t_disabled_id = $this->createUser( DEVELOPER, '', false );
+		$t_enabled_id = $this->createUser( DEVELOPER );
+
+		$t_ids = array_column( prepare_user_list( NO_USER, $t_project_id, DEVELOPER ), 'id' );
+		$this->assertContains( $t_enabled_id, $t_ids );
+		$this->assertNotContains( $t_disabled_id, $t_ids );
+
+		$t_ids = array_column( prepare_user_list( $t_disabled_id, $t_project_id, DEVELOPER ), 'id' );
+		$this->assertContains( $t_disabled_id, $t_ids );
+	}
+
+	/**
+	 * Tests prepare_user_list() adds a selected user who is not in the list,
+	 * but not for no user or a list of users, and uses the current project by default.
+	 */
+	public function testPrepareUserListSelectedUser() {
+		$t_project_id = $this->createProject();
+		$t_reporter_id = $this->createUser( REPORTER );
+
+		$t_ids = array_column( prepare_user_list( NO_USER, $t_project_id, DEVELOPER ), 'id' );
+		$this->assertNotContains( $t_reporter_id, $t_ids );
+
+		$t_ids = array_column( prepare_user_list( $t_reporter_id, $t_project_id, DEVELOPER ), 'id' );
+		$this->assertContains( $t_reporter_id, $t_ids );
+
+		$t_ids = array_column( prepare_user_list( array( $t_reporter_id ), $t_project_id, DEVELOPER ), 'id' );
+		$this->assertNotContains( $t_reporter_id, $t_ids );
+
+		# A user that does not exist is listed with a dummy name.
+		$t_list = prepare_user_list( 999999, $t_project_id, DEVELOPER );
+		$t_missing = $t_list[array_search( 999999, array_column( $t_list, 'id' ) )];
+		$this->assertSame( user_get_name( 999999 ), $t_missing['name'] );
+
+		project_override( $t_project_id );
+		try {
+			$t_ids = array_column( prepare_user_list( NO_USER, null, REPORTER ), 'id' );
+		} finally {
+			project_override( null );
+		}
+		$this->assertContains( $t_reporter_id, $t_ids );
+	}
+
+	/**
+	 * Tests prepare_user_list() for all projects lists the users of the
+	 * projects the user can access once.
+	 */
+	public function testPrepareUserListAllProjects() {
+		$t_reporter_id = $this->createUser( REPORTER );
+		self::login();
+
+		$t_ids = array_column( prepare_user_list( NO_USER, ALL_PROJECTS, REPORTER ), 'id' );
+		$this->assertContains( $t_reporter_id, $t_ids );
+		$this->assertSame( array_unique( $t_ids ), $t_ids );
+	}
+
+	/**
 	 * Gets a sorted copy of a list of ids.
 	 *
 	 * @param array $p_values The values.

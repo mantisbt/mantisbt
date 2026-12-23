@@ -275,6 +275,37 @@ class PrintOptionListTest extends MantisCoreBase {
 	}
 
 	/**
+	 * The user option list has the users with the access level, with the
+	 * selected user, and selects none for no user.
+	 */
+	public function testPrintUserOptionList() {
+		$t_project_id = $this->createProject();
+		$t_reporter_id = $this->createUser( REPORTER );
+		$t_developer_id = $this->createUser( DEVELOPER );
+
+		$t_options = $this->printedOptions( function() use ( $t_project_id, $t_developer_id ) {
+			print_user_option_list( $t_developer_id, $t_project_id, DEVELOPER );
+		} );
+		$t_by_value = array_column( $t_options, null, 'value' );
+		$this->assertTrue( $t_by_value[(string)$t_developer_id]['selected'] );
+		$this->assertArrayNotHasKey( (string)$t_reporter_id, $t_by_value );
+		$this->assertSame(
+			user_get_expanded_name_from_row( user_cache_row( $t_developer_id ) ),
+			$t_by_value[(string)$t_developer_id]['text'] );
+
+		$t_options = $this->printedOptions( function() use ( $t_project_id, $t_reporter_id ) {
+			print_user_option_list( $t_reporter_id, $t_project_id, DEVELOPER );
+		} );
+		$t_by_value = array_column( $t_options, null, 'value' );
+		$this->assertTrue( $t_by_value[(string)$t_reporter_id]['selected'] );
+
+		$t_options = $this->printedOptions( function() use ( $t_project_id ) {
+			print_user_option_list( NO_USER, $t_project_id, REPORTER );
+		} );
+		$this->assertSame( array( false ), array_unique( array_column( $t_options, 'selected' ) ) );
+	}
+
+	/**
 	 * Gets the output of a function.
 	 *
 	 * @param callable $p_function The function.

@@ -31,6 +31,7 @@
  * @uses constant_inc.php
  * @uses helper_api.php
  * @uses lang_api.php
+ * @uses project_api.php
  * @uses string_api.php
  * @uses user_api.php
  * @uses version_api.php
@@ -44,6 +45,7 @@ require_api( 'config_api.php' );
 require_api( 'constant_inc.php' );
 require_api( 'helper_api.php' );
 require_api( 'lang_api.php' );
+require_api( 'project_api.php' );
 require_api( 'string_api.php' );
 require_api( 'user_api.php' );
 require_api( 'version_api.php' );
@@ -364,4 +366,91 @@ function prepare_version_list( $p_version = '', $p_project_ids = null, $p_releas
 	}
 
 	return $t_versions;
+}
+
+/**
+ * Prepares the list of users that have an access level in a project.
+ *
+ * Each entry has the id and username of the user, as in other APIs, and the
+ * label to display, which is the user's expanded name. The list is sorted
+ * by name.
+ *
+ * @param int|array $p_user_id    The selected user id, or an array of them.
+ *                                    A single user that is not in the project
+ *                                    is added to the list.
+ * @param int|null  $p_project_id The project id, or null for the current
+ *                                    project, or ALL_PROJECTS for the users of
+ *                                    all the projects accessible to the user.
+ * @param int       $p_access     The minimum access level.
+ *
+ * @return array The users, each with id, name and label.
+ */
+function prepare_user_list( $p_user_id, $p_project_id = null, $p_access = ANYBODY ): array {
+	$t_current_user = auth_get_current_user_id();
+
+	if( null === $p_project_id ) {
+		$p_project_id = helper_get_current_project();
+	}
+
+	if( $p_project_id === ALL_PROJECTS ) {
+		$t_projects = user_get_accessible_projects( $t_current_user );
+
+		# Get list of users having access level for all accessible projects
+		$t_users = array();
+		foreach( $t_projects as $t_project_id ) {
+			$t_project_users_list = project_get_all_user_rows( $t_project_id, $p_access );
+			# Do a 'smart' merge of the project's user list, into an
+			# associative array (to remove duplicates)
+			foreach( $t_project_users_list as $t_id => $t_user ) {
+				$t_users[$t_id] = $t_user;
+			}
+			# Clear the array to release memory
+			unset( $t_project_users_list );
+		}
+		unset( $t_projects );
+	} else {
+		$t_users = project_get_all_user_rows( $p_project_id, $p_access );
+	}
+
+	# Add the specified user ID to the list
+	# If we have an array of user IDs, then we've been called from a filter
+	# so don't add anything
+	if( !is_array( $p_user_id ) &&
+		$p_user_id != NO_USER &&
+		!array_key_exists( $p_user_id, $t_users )
+	) {
+		$t_row = user_cache_row( $p_user_id, /* trigger_error */ false );
+		if( $t_row === false ) {
+			# User doesn't exist - create a dummy record for display purposes
+			$t_name = user_get_name( $p_user_id );
+			$t_row = array(
+				'id' => $p_user_id,
+				'username' => $t_name,
+				'realname' => $t_name,
+			);
+		}
+		$t_users[$p_user_id] = $t_row;
+	}
+
+	$t_display = array();
+	$t_sort = array();
+
+	foreach( $t_users as $t_user ) {
+		$t_display[] = user_get_expanded_name_from_row( $t_user );
+		$t_sort[] = user_get_name_for_sorting_from_row( $t_user );
+	}
+
+	array_multisort( $t_sort, SORT_ASC, SORT_STRING, $t_users, $t_display );
+	unset( $t_sort );
+
+	$t_list = array();
+	foreach( $t_users as $t_index => $t_user ) {
+		$t_list[] = array(
+			'id' => (int)$t_user['id'],
+			'name' => $t_user['username'],
+			'label' => $t_display[$t_index],
+		);
+	}
+
+	return $t_list;
 }
