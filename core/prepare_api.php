@@ -26,8 +26,14 @@
  * @link http://www.mantisbt.org
  *
  * @uses access_api.php
+ * @uses category_api.php
  * @uses config_api.php
  * @uses constant_inc.php
+ * @uses helper_api.php
+ * @uses lang_api.php
+ * @uses profile_api.php
+ * @uses project_api.php
+ * @uses relationship_api.php
  * @uses string_api.php
  * @uses user_api.php
  * @uses version_api.php
@@ -36,8 +42,14 @@
 use Mantis\Exceptions\ClientException;
 
 require_api( 'access_api.php' );
+require_api( 'category_api.php' );
 require_api( 'config_api.php' );
 require_api( 'constant_inc.php' );
+require_api( 'helper_api.php' );
+require_api( 'lang_api.php' );
+require_api( 'profile_api.php' );
+require_api( 'project_api.php' );
+require_api( 'relationship_api.php' );
 require_api( 'string_api.php' );
 require_api( 'user_api.php' );
 require_api( 'version_api.php' );
@@ -225,3 +237,284 @@ function prepare_avatar( $p_avatar, $p_class_prefix, $p_size ) {
 			'</a></div>';
 }
 
+/**
+ * Prepares the list of categories that can be selected for an issue.
+ *
+ * Each entry has the id and name of the category, as in other APIs, the
+ * label to display, which includes the project name for the categories that
+ * are not of the project, and whether the category is enabled.
+ *
+ * Since categories can be orphaned, the category specified is added to the
+ * list if it is not already in it.
+ *
+ * @param int      $p_category_id  The selected category id, or 0 for none.
+ * @param int|null $p_project_id   The project id, or null for the current project.
+ * @param bool      $p_enabled_only True to exclude disabled categories.
+ *
+ * @return array The categories, each with id, name, label and enabled.
+ */
+function prepare_category_list( $p_category_id = 0, $p_project_id = null, $p_enabled_only = false ): array {
+	if( null === $p_project_id ) {
+		$t_project_id = helper_get_current_project();
+	} else {
+		$t_project_id = $p_project_id;
+	}
+
+	$t_rows = category_get_all_rows( $t_project_id, null, true, $p_enabled_only );
+
+	# Add the selected category if it is not in the list
+	if( $p_category_id != 0
+		&& !in_array( $p_category_id, array_column( $t_rows, 'id' ) )
+	) {
+		$t_rows[] = category_get_row( $p_category_id );
+	}
+
+	$t_categories = array();
+	foreach( $t_rows as $t_row ) {
+		$t_category_id = (int)$t_row['id'];
+		$t_categories[] = array(
+			'id' => $t_category_id,
+			'name' => $t_row['name'],
+			'label' => category_full_name( $t_category_id, $t_row['project_id'] != $t_project_id ),
+			'enabled' => category_is_enabled( $t_category_id ),
+		);
+	}
+
+	return $t_categories;
+}
+
+/**
+ * Prepares the list of values of an enumeration.
+ *
+ * Each entry has the id and name of the value, as in other APIs, and the
+ * localized label to display.
+ *
+ * @param string $p_enum_name Name of the enumeration (e.g. 'severity').
+ *
+ * @return array The values, each with id, name and label.
+ */
+function prepare_enum_list( $p_enum_name ): array {
+	$t_enum_string = config_get( $p_enum_name . '_enum_string' );
+	$t_localized_string = lang_get( $p_enum_name . '_enum_string' );
+
+	$t_values = array();
+	foreach( MantisEnum::getValues( $t_enum_string ) as $t_id ) {
+		$t_values[] = array(
+			'id' => $t_id,
+			'name' => MantisEnum::getLabel( $t_enum_string, $t_id ),
+			'label' => MantisEnum::getLocalizedLabel( $t_enum_string, $t_localized_string, $t_id ),
+		);
+	}
+
+	return $t_values;
+}
+
+/**
+ * Prepares the list of versions that can be selected.
+ *
+ * It includes, for each project, the directly linked versions and the
+ * inherited versions if applicable. Obsolete versions are included only if
+ * selected. Each entry has the id and name of the version, as in other APIs,
+ * and the label to display, which is shortened to the maximum length of
+ * dropdowns.
+ *
+ * @param string|array       $p_version     The selected version, or an array of them.
+ * @param int|array|null $p_project_ids A project id, an array of ids, or null for the current project.
+ * @param int|null       $p_released    One of VERSION_ALL, VERSION_FUTURE or VERSION_RELEASED
+ *                                          to define which versions to include.
+ *
+ * @return array The versions, each with id, name and label.
+ */
+function prepare_version_list( $p_version = '', $p_project_ids = null, $p_released = VERSION_ALL ): array {
+	if( null === $p_project_ids ) {
+		$p_project_ids = helper_get_current_project();
+	}
+	$t_project_ids = is_array( $p_project_ids ) ? $p_project_ids : array( $p_project_ids );
+
+	$t_rows = version_get_all_rows( $t_project_ids, $p_released, true );
+
+	# Ensure the selected version (if specified) is included in the list
+	# Note: Filter API specifies selected versions as an array
+	if( !is_array( $p_version ) && !empty( $p_version ) ) {
+		foreach( $t_project_ids as $t_project_id ) {
+			$t_version_id = version_get_id( $p_version, $t_project_id );
+			if( $t_version_id !== false ) {
+				$t_rows[] = version_cache_row( $t_version_id );
+				break;
+			}
+		}
+	}
+
+	$t_max_length = config_get( 'max_dropdown_length' );
+	$t_show_project_name = count( $t_project_ids ) > 1;
+
+	$t_listed = array();
+	$t_versions = array();
+	foreach( $t_rows as $t_row ) {
+		# Skip an obsolete version, unless it is the selected one
+		if( ( (int)$t_row['obsolete'] ) == 1 && $t_row['version'] != $p_version ) {
+			continue;
+		}
+
+		if( in_array( $t_row['version'], $t_listed, true ) ) {
+			continue;
+		}
+		$t_listed[] = $t_row['version'];
+
+		$t_label = prepare_version_string( $t_row['project_id'], $t_row['id'], $t_show_project_name );
+		$t_versions[] = array(
+			'id' => (int)$t_row['id'],
+			'name' => $t_row['version'],
+			'label' => string_shorten( $t_label, $t_max_length ),
+		);
+	}
+
+	return $t_versions;
+}
+
+/**
+ * Prepares the list of users that have an access level in a project.
+ *
+ * Each entry has the id and username of the user, as in other APIs, and the
+ * label to display, which is the user's expanded name. The list is sorted
+ * by name.
+ *
+ * @param int|array $p_user_id    The selected user id, or an array of them.
+ *                                    A single user that is not in the project
+ *                                    is added to the list.
+ * @param int|null  $p_project_id The project id, or null for the current
+ *                                    project, or ALL_PROJECTS for the users of
+ *                                    all the projects accessible to the user.
+ * @param int       $p_access     The minimum access level.
+ *
+ * @return array The users, each with id, name and label.
+ */
+function prepare_user_list( $p_user_id, $p_project_id = null, $p_access = ANYBODY ): array {
+	$t_current_user = auth_get_current_user_id();
+
+	if( null === $p_project_id ) {
+		$p_project_id = helper_get_current_project();
+	}
+
+	if( $p_project_id === ALL_PROJECTS ) {
+		$t_projects = user_get_accessible_projects( $t_current_user );
+
+		# Get list of users having access level for all accessible projects
+		$t_users = array();
+		foreach( $t_projects as $t_project_id ) {
+			$t_project_users_list = project_get_all_user_rows( $t_project_id, $p_access );
+			# Do a 'smart' merge of the project's user list, into an
+			# associative array (to remove duplicates)
+			foreach( $t_project_users_list as $t_id => $t_user ) {
+				$t_users[$t_id] = $t_user;
+			}
+			# Clear the array to release memory
+			unset( $t_project_users_list );
+		}
+		unset( $t_projects );
+	} else {
+		$t_users = project_get_all_user_rows( $p_project_id, $p_access );
+	}
+
+	# Add the specified user ID to the list
+	# If we have an array of user IDs, then we've been called from a filter
+	# so don't add anything
+	if( !is_array( $p_user_id ) &&
+		$p_user_id != NO_USER &&
+		!array_key_exists( $p_user_id, $t_users )
+	) {
+		$t_row = user_cache_row( $p_user_id, /* trigger_error */ false );
+		if( $t_row === false ) {
+			# User doesn't exist - create a dummy record for display purposes
+			$t_name = user_get_name( $p_user_id );
+			$t_row = array(
+				'id' => $p_user_id,
+				'username' => $t_name,
+				'realname' => $t_name,
+			);
+		}
+		$t_users[$p_user_id] = $t_row;
+	}
+
+	$t_display = array();
+	$t_sort = array();
+
+	foreach( $t_users as $t_user ) {
+		$t_display[] = user_get_expanded_name_from_row( $t_user );
+		$t_sort[] = user_get_name_for_sorting_from_row( $t_user );
+	}
+
+	array_multisort( $t_sort, SORT_ASC, SORT_STRING, $t_users, $t_display );
+	unset( $t_sort );
+
+	$t_list = array();
+	foreach( $t_users as $t_index => $t_user ) {
+		$t_list[] = array(
+			'id' => (int)$t_user['id'],
+			'name' => $t_user['username'],
+			'label' => $t_display[$t_index],
+		);
+	}
+
+	return $t_list;
+}
+
+/**
+ * Prepares the list of values that the user has used in their profiles for
+ * one of the profile fields.
+ *
+ * @param string       $p_field   The field: 'platform', 'os' or 'os_build'.
+ * @param int|null $p_user_id The user id, or null for the current user.
+ *
+ * @return array The values, each with name, which is also the label.
+ */
+function prepare_profile_field_list( $p_field, $p_user_id = null ): array {
+	$t_values = array();
+	foreach( profile_get_field_all_for_user( $p_field, $p_user_id ) as $t_value ) {
+		$t_values[] = array( 'name' => $t_value );
+	}
+
+	return $t_values;
+}
+
+/**
+ * Prepares the list of relationship types.
+ *
+ * Each entry has the id and name of the type, as in other APIs, and the label
+ * to display.
+ *
+ * @param bool $p_include_any  True to include an entry for any type.
+ * @param bool $p_include_none True to include an entry for no relationship.
+ *
+ * @return array The types, each with id, name and label.
+ */
+function prepare_relationship_type_list( $p_include_any = false, $p_include_none = false ): array {
+	global $g_relationships;
+
+	$t_types = array();
+	if( $p_include_any ) {
+		$t_types[] = array(
+			'id' => BUG_REL_ANY,
+			'name' => 'any',
+			'label' => '[' . lang_get( 'any' ) . ']',
+		);
+	}
+
+	if( $p_include_none ) {
+		$t_types[] = array(
+			'id' => BUG_REL_NONE,
+			'name' => 'none',
+			'label' => '[' . lang_get( 'none' ) . ']',
+		);
+	}
+
+	foreach( $g_relationships as $t_type => $t_relationship ) {
+		$t_types[] = array(
+			'id' => $t_type,
+			'name' => relationship_get_name_for_api( $t_type ),
+			'label' => lang_get( $t_relationship['#description'] ),
+		);
+	}
+
+	return $t_types;
+}

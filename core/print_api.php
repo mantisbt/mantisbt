@@ -304,69 +304,10 @@ function print_captcha_input( $p_field_name ) {
  * @return void
  */
 function print_user_option_list( $p_user_id, $p_project_id = null, $p_access = ANYBODY ) {
-	$t_current_user = auth_get_current_user_id();
-
-	if( null === $p_project_id ) {
-		$p_project_id = helper_get_current_project();
-	}
-
-	if( $p_project_id === ALL_PROJECTS ) {
-		$t_projects = user_get_accessible_projects( $t_current_user );
-
-		# Get list of users having access level for all accessible projects
-		$t_users = array();
-		foreach( $t_projects as $t_project_id ) {
-			$t_project_users_list = project_get_all_user_rows( $t_project_id, $p_access );
-			# Do a 'smart' merge of the project's user list, into an
-			# associative array (to remove duplicates)
-			foreach( $t_project_users_list as $t_id => $t_user ) {
-				$t_users[$t_id] = $t_user;
-			}
-			# Clear the array to release memory
-			unset( $t_project_users_list );
-		}
-		unset( $t_projects );
-	} else {
-		$t_users = project_get_all_user_rows( $p_project_id, $p_access );
-	}
-
-	# Add the specified user ID to the list
-	# If we have an array of user IDs, then we've been called from a filter
-	# so don't add anything
-	if( !is_array( $p_user_id ) &&
-		$p_user_id != NO_USER &&
-		!array_key_exists( $p_user_id, $t_users )
-	) {
-		$t_row = user_cache_row( $p_user_id, /* trigger_error */ false );
-		if( $t_row === false ) {
-			# User doesn't exist - create a dummy record for display purposes
-			$t_name = user_get_name( $p_user_id );
-			$t_row = array(
-				'id' => $p_user_id,
-				'username' => $t_name,
-				'realname' => $t_name,
-			);
-		}
-		$t_users[$p_user_id] = $t_row;
-	}
-
-	$t_display = array();
-	$t_sort = array();
-
-	foreach( $t_users as $t_key => $t_user ) {
-		$t_display[] = user_get_expanded_name_from_row( $t_user );
-		$t_sort[] = user_get_name_for_sorting_from_row( $t_user );
-	}
-
-	array_multisort( $t_sort, SORT_ASC, SORT_STRING, $t_users, $t_display );
-	unset( $t_sort );
-
-	$t_count = count( $t_users );
-	for( $i = 0;$i < $t_count;$i++ ) {
-		$t_row = $t_users[$i];
-		echo '<option value="' . $t_row['id'] . '" ';
-		check_selected( $p_user_id, (int)$t_row['id'] );
-		echo '>' . string_attribute( $t_display[$i] ) . '</option>';
+	foreach( prepare_user_list( $p_user_id, $p_project_id, $p_access ) as $t_user ) {
+		echo '<option value="' . $t_user['id'] . '" ';
+		check_selected( $p_user_id, $t_user['id'] );
+		echo '>' . string_attribute( $t_user['label'] ) . '</option>';
 	}
 }
 
@@ -726,27 +667,6 @@ function print_subproject_option_list( $p_parent_id, $p_project_id = null, $p_fi
 }
 
 /**
- * Prints the profiles given the user id.
- *
- * @param int        $p_user_id   A user identifier.
- * @param int        $p_select_id ID to mark as selected; if 0, gets the user's default profile.
- * @param array|null $p_profiles  Array of profiles.
- *
- * @return void
- */
-function print_profile_option_list( $p_user_id, $p_select_id = 0, ?array $p_profiles = null ) {
-	if( 0 == $p_select_id ) {
-		$p_select_id = profile_get_default( $p_user_id );
-	}
-	if( $p_profiles != null ) {
-		$t_profiles = $p_profiles;
-	} else {
-		$t_profiles = profile_get_all_for_user( $p_user_id );
-	}
-	print_profile_option_list_from_profiles( $t_profiles, $p_select_id );
-}
-
-/**
  * prints the profiles used in a certain project
  * @param int        $p_project_id A project identifier.
  * @param int        $p_select_id  ID to mark as selected; if 0, gets the user's default profile.
@@ -803,22 +723,7 @@ function print_profile_option_list_from_profiles( array $p_profiles, $p_select_i
  * @return void
  */
 function print_category_option_list( $p_category_id = 0, $p_project_id = null, $p_enabled_only = false ) {
-	if( null === $p_project_id ) {
-		$t_project_id = helper_get_current_project();
-	} else {
-		$t_project_id = $p_project_id;
-	}
-
-	$t_cat_arr = category_get_all_rows( $t_project_id, null, true, $p_enabled_only );
-
-	# Add the current category if it is not in the list
-	if( $p_category_id != 0
-        && !in_array( $p_category_id, array_column( $t_cat_arr, 'id' ) )
-    ) {
-		$t_category_row = category_get_row( $p_category_id );
-		$t_category_row['project_name'] = project_get_name( $t_category_row['project_id'] );
-		$t_cat_arr[] = $t_category_row;
-	}
+	$t_categories = prepare_category_list( $p_category_id, $p_project_id, $p_enabled_only );
 
 	if( config_get( 'allow_no_category' ) ) {
 		echo '<option value="0"';
@@ -827,9 +732,9 @@ function print_category_option_list( $p_category_id = 0, $p_project_id = null, $
 		echo category_full_name( 0, false );
 		echo '</option>', PHP_EOL;
 	} else {
-		if( 0 == $p_category_id && count( $t_cat_arr ) == 1 ) {
+		if( 0 == $p_category_id && count( $t_categories ) == 1 ) {
 			# Single option are selected by default
-			$p_category_id = (int) $t_cat_arr[0]['id'];
+			$p_category_id = $t_categories[0]['id'];
 		}
 		echo '<option value="" disabled hidden';
 		check_selected( $p_category_id, 0 );
@@ -838,19 +743,12 @@ function print_category_option_list( $p_category_id = 0, $p_project_id = null, $
 		echo '</option>', PHP_EOL;
 	}
 
-	foreach( $t_cat_arr as $t_category_row ) {
-		$t_category_id = (int)$t_category_row['id'];
-		$t_disabled = !category_is_enabled( $t_category_id );
-		$t_category_name = category_full_name(
-			$t_category_id,
-			$t_category_row['project_id'] != $t_project_id
-		);
-
-		echo '<option value="' . $t_category_id . '"';
-		check_selected( $p_category_id, $t_category_id );
-		check_disabled( $t_disabled );
+	foreach( $t_categories as $t_category ) {
+		echo '<option value="' . $t_category['id'] . '"';
+		check_selected( $p_category_id, $t_category['id'] );
+		check_disabled( !$t_category['enabled'] );
 		echo '>';
-		echo string_attribute( $t_category_name ), '</option>', PHP_EOL;
+		echo string_attribute( $t_category['label'] ), '</option>', PHP_EOL;
 	}
 }
 
@@ -880,12 +778,10 @@ function print_category_filter_option_list( $p_category_name = '', $p_project_id
  * @return void
  */
 function print_platform_option_list( $p_platform, $p_user_id = null ) {
-	$t_platforms_array = profile_get_field_all_for_user( 'platform', $p_user_id );
-
-	foreach( $t_platforms_array as $t_platform_unescaped ) {
-		$t_platform = string_attribute( $t_platform_unescaped );
+	foreach( prepare_profile_field_list( 'platform', $p_user_id ) as $t_platform_value ) {
+		$t_platform = string_attribute( $t_platform_value['name'] );
 		echo '<option value="' . $t_platform . '"';
-		check_selected( $p_platform, $t_platform_unescaped );
+		check_selected( $p_platform, $t_platform_value['name'] );
 		echo '>' . $t_platform . '</option>';
 	}
 }
@@ -897,12 +793,10 @@ function print_platform_option_list( $p_platform, $p_user_id = null ) {
  * @return void
  */
 function print_os_option_list( $p_os, $p_user_id = null ) {
-	$t_os_array = profile_get_field_all_for_user( 'os', $p_user_id );
-
-	foreach( $t_os_array as $t_os_unescaped ) {
-		$t_os = string_attribute( $t_os_unescaped );
+	foreach( prepare_profile_field_list( 'os', $p_user_id ) as $t_os_value ) {
+		$t_os = string_attribute( $t_os_value['name'] );
 		echo '<option value="' . $t_os . '"';
-		check_selected( $p_os, $t_os_unescaped );
+		check_selected( $p_os, $t_os_value['name'] );
 		echo '>' . $t_os . '</option>';
 	}
 }
@@ -914,12 +808,10 @@ function print_os_option_list( $p_os, $p_user_id = null ) {
  * @return void
  */
 function print_os_build_option_list( $p_os_build, $p_user_id = null ) {
-	$t_os_build_array = profile_get_field_all_for_user( 'os_build', $p_user_id );
-
-	foreach( $t_os_build_array as $t_os_build_unescaped ) {
-		$t_os_build = string_attribute( $t_os_build_unescaped );
+	foreach( prepare_profile_field_list( 'os_build', $p_user_id ) as $t_os_build_value ) {
+		$t_os_build = string_attribute( $t_os_build_value['name'] );
 		echo '<option value="' . $t_os_build . '"';
-		check_selected( $p_os_build, $t_os_build_unescaped );
+		check_selected( $p_os_build, $t_os_build_value['name'] );
 		echo '>' . $t_os_build . '</option>';
 	}
 }
@@ -938,55 +830,14 @@ function print_os_build_option_list( $p_os_build, $p_user_id = null ) {
  * @return void
  */
 function print_version_option_list( $p_version = '', $p_project_ids = null, $p_released = VERSION_ALL, $p_leading_blank = true ) {
-	if( null === $p_project_ids ) {
-		$p_project_ids = helper_get_current_project();
-	}
-	$t_project_ids = is_array( $p_project_ids ) ? $p_project_ids : array( $p_project_ids );
-
-	$t_versions = version_get_all_rows( $t_project_ids, $p_released, true );
-
-	# Ensure the selected version (if specified) is included in the list
-	# Note: Filter API specifies selected versions as an array
-	if( !is_array( $p_version ) ) {
-		if( !empty( $p_version ) ) {
-			foreach( $t_project_ids as $t_project_id ) {
-				$t_version_id = version_get_id( $p_version, $t_project_id );
-				if( $t_version_id !== false ) {
-					$t_versions[] = version_cache_row( $t_version_id );
-					break;
-				}
-			}
-		}
-	}
-
 	if( $p_leading_blank ) {
 		echo '<option value="">&nbsp;</option>';
 	}
 
-	$t_listed = array();
-	$t_max_length = config_get( 'max_dropdown_length' );
-
-	$t_show_project_name = count( $t_project_ids ) > 1;
-
-	foreach( $t_versions as $t_version ) {
-		# If the current version is obsolete, and current version not equal to $p_version,
-		# then skip it.
-		if( ( (int)$t_version['obsolete'] ) == 1 ) {
-			if( $t_version['version'] != $p_version ) {
-				continue;
-			}
-		}
-
-		$t_version_version = string_attribute( $t_version['version'] );
-
-		if( !in_array( $t_version_version, $t_listed, true ) ) {
-			$t_listed[] = $t_version_version;
-			echo '<option value="' . $t_version_version . '"';
-			check_selected( $p_version, $t_version['version'] );
-			$t_version_string = string_attribute( prepare_version_string( $t_version['project_id'], $t_version['id'], $t_show_project_name ) );
-
-			echo '>', string_shorten( $t_version_string, $t_max_length ), '</option>';
-		}
+	foreach( prepare_version_list( $p_version, $p_project_ids, $p_released ) as $t_version ) {
+		echo '<option value="' . string_attribute( $t_version['name'] ) . '"';
+		check_selected( $p_version, $t_version['name'] );
+		echo '>', string_attribute( $t_version['label'] ), '</option>';
 	}
 }
 
@@ -1031,24 +882,16 @@ function print_build_option_list( $p_build = '' ) {
  * @return void
  */
 function print_enum_string_option_list( $p_enum_name, $p_val = 0 ) {
-	$t_config_var_name = $p_enum_name . '_enum_string';
-	$t_config_var_value = config_get( $t_config_var_name );
-	$t_string_var = lang_get( $t_config_var_name );
-
 	if( is_array( $p_val ) ) {
 		$t_val = $p_val;
 	} else {
 		$t_val = (int)$p_val;
 	}
 
-	$t_enum_values = MantisEnum::getValues( $t_config_var_value );
-
-	foreach ( $t_enum_values as $t_key ) {
-		$t_label = MantisEnum::getLocalizedLabel( $t_config_var_value, $t_string_var, $t_key );
-
-		echo '<option value="' . $t_key . '"';
-		check_selected( $t_val, $t_key );
-		echo '>' . string_html_specialchars( $t_label ) . '</option>';
+	foreach( prepare_enum_list( $p_enum_name ) as $t_enum ) {
+		echo '<option value="' . $t_enum['id'] . '"';
+		check_selected( $t_val, $t_enum['id'] );
+		echo '>' . string_html_specialchars( $t_enum['label'] ) . '</option>';
 	}
 }
 
@@ -2316,6 +2159,28 @@ function print_option_list_from_array( array $p_array, $p_filter_value ) {
 }
 
 /**
+ * Print the options of a list prepared with the prepare_*_list() functions.
+ *
+ * The value of each option is the specified key of the entry, and its text
+ * is the label of the entry, or its name when it has no label. An entry
+ * with enabled set to false is disabled.
+ *
+ * @param array        $p_list      The list of entries.
+ * @param mixed        $p_selected  The selected value, or an array of them.
+ * @param string       $p_value_key The key of the entry used as the value of
+ *                                  the option, 'id' by default.
+ * @return void
+ */
+function print_option_list( array $p_list, $p_selected, $p_value_key = 'id' ) {
+	foreach( $p_list as $t_entry ) {
+		echo '<option value="' . string_attribute( $t_entry[$p_value_key] ) . '"';
+		check_selected( $p_selected, $t_entry[$p_value_key] );
+		check_disabled( isset( $t_entry['enabled'] ) && !$t_entry['enabled'] );
+		echo '>' . string_attribute( $t_entry['label'] ?? $t_entry['name'] ) . '</option>' . "\n";
+	}
+}
+
+/**
  * Print HTML relationship listbox
  *
  * @param integer $p_default_rel_type Relationship Type (default -1).
@@ -2326,26 +2191,15 @@ function print_option_list_from_array( array $p_array, $p_filter_value ) {
  * @return void
  */
 function print_relationship_list_box( $p_default_rel_type = BUG_REL_ANY, $p_select_name = 'rel_type', $p_include_any = false, $p_include_none = false, $p_input_css = "input-sm" ) {
-	global $g_relationships;
-	?>
-<select class="<?php echo $p_input_css ?>" name="<?php echo $p_select_name?>">
-<?php if( $p_include_any ) {?>
-<option value="<?php echo BUG_REL_ANY ?>" <?php echo( $p_default_rel_type == BUG_REL_ANY ? ' selected="selected"' : '' )?>>[<?php echo lang_get( 'any' )?>]</option>
-<?php
+	echo '<select class="', $p_input_css, '" name="', $p_select_name, '">', "\n";
+	foreach( prepare_relationship_type_list( $p_include_any, $p_include_none ) as $t_type ) {
+		echo '<option value="', $t_type['id'], '"';
+		if( $p_default_rel_type == $t_type['id'] ) {
+			echo ' selected="selected"';
+		}
+		echo '>', string_attribute( $t_type['label'] ), '</option>', "\n";
 	}
-
-	if( $p_include_none ) {?>
-<option value="<?php echo BUG_REL_NONE ?>" <?php echo( $p_default_rel_type == BUG_REL_NONE ? ' selected="selected"' : '' )?>>[<?php echo lang_get( 'none' )?>]</option>
-<?php
-	}
-
-	foreach( $g_relationships as $t_type => $t_relationship ) {
-		?>
-<option value="<?php echo $t_type?>"<?php echo( $p_default_rel_type == $t_type ? ' selected="selected"' : '' )?>><?php echo lang_get( $t_relationship['#description'] )?></option>
-<?php
-	}?>
-</select>
-<?php
+	echo '</select>', "\n";
 }
 
 /**
