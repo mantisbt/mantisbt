@@ -1022,16 +1022,16 @@
         },
         {
             "name": "slim/slim",
-            "version": "3.13.2",
+            "version": "3.13.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/slimphp/Slim.git",
-                "reference": "f309575e8bf8e50bcb73561220e2da63cca88d39"
+                "reference": "e12021be50906c8476d9a362e49f0b5faddf1020"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/slimphp/Slim/zipball/f309575e8bf8e50bcb73561220e2da63cca88d39",
-                "reference": "f309575e8bf8e50bcb73561220e2da63cca88d39",
+                "url": "https://api.github.com/repos/slimphp/Slim/zipball/e12021be50906c8476d9a362e49f0b5faddf1020",
+                "reference": "e12021be50906c8476d9a362e49f0b5faddf1020",
                 "shasum": ""
             },
             "require": {
@@ -1051,6 +1051,9 @@
                 "phpstan/phpstan": "^2.1",
                 "phpunit/phpunit": "^10.5",
                 "squizlabs/php_codesniffer": "^3.6.0"
+            },
+            "suggest": {
+                "ext-dom": "Needed to parse XML request bodies"
             },
             "type": "library",
             "autoload": {
@@ -1094,7 +1097,7 @@
             ],
             "support": {
                 "issues": "https://github.com/slimphp/Slim/issues",
-                "source": "https://github.com/slimphp/Slim/tree/3.13.2"
+                "source": "https://github.com/slimphp/Slim/tree/3.13.5"
             },
             "funding": [
                 {
@@ -1106,7 +1109,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-04T10:15:34+00:00"
+            "time": "2026-12-21T20:30:08+00:00"
         },
         {
             "name": "symfony/deprecation-contracts",
