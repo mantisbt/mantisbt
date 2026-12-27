@@ -209,6 +209,9 @@ abstract class Command
 	 * Sets the current project via project_override(), saving the previous
 	 * override so it can be restored by project_pop_current().
 	 *
+	 * Unlike helper_set_current_project(), this does not change the user's
+	 * selected project (cookie), it only affects the current request.
+	 *
 	 * Projects still pushed when execute() completes, or throws, are popped
 	 * automatically, so the project override is always restored.
 	 *
