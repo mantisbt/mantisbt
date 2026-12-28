@@ -1437,7 +1437,7 @@ function mc_issue_note_add( $p_username, $p_password, $p_issue_id, stdClass $p_n
 		$t_view_state = $p_note['view_state'];
 	} else {
 		$t_view_state = array(
-			'id' => config_get( 'default_bug_view_status' ),
+			'id' => config_get( 'default_bugnote_view_status', null, null, $t_project_id ),
 		);
 	}
 
