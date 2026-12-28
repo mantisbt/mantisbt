@@ -277,6 +277,140 @@ class IssueMoveCommandTest extends MantisCoreBase {
 	}
 
 	/**
+	 * Moves an issue into a category of the target project that is specified by name.
+	 *
+	 * @return void
+	 */
+	public function testMoveIssueWithTargetCategoryByName(): void {
+		$t_category_id = category_add( $this->target_project_id, __CLASS__ . ' explicit ' . rand( 1, 1000000 ) );
+
+		( new \IssueMoveCommand( array(
+			'query' => array( 'issue_id' => $this->issue_id ),
+			'payload' => array(
+				'project' => array( 'id' => $this->target_project_id ),
+				'category' => array( 'name' => category_get_field( $t_category_id, 'name' ) ),
+			),
+		) ) )->execute();
+
+		$this->assertSame( $this->target_project_id, (int)bug_get_field( $this->issue_id, 'project_id' ) );
+		$this->assertSame( $t_category_id, (int)bug_get_field( $this->issue_id, 'category_id' ) );
+
+		# The category is set as part of the move, not mapped first and then overwritten.
+		$t_category_history = array_filter(
+			history_get_raw_events_array( $this->issue_id ),
+			function( $p_event ) {
+				# Category changes are logged in history under the 'category' field.
+				return $p_event['field'] === 'category';
+			}
+		);
+		$this->assertCount( 1, $t_category_history );
+	}
+
+	/**
+	 * Rejects a category that is not available in the target project, leaving the issue in place.
+	 *
+	 * @return void
+	 */
+	public function testMoveIssueRejectsCategoryFromAnotherProject(): void {
+		try {
+			( new \IssueMoveCommand( array(
+				'query' => array( 'issue_id' => $this->issue_id ),
+				'payload' => array(
+					'project' => array( 'id' => $this->target_project_id ),
+					'category' => array( 'id' => $this->source_category_id ),
+				),
+			) ) )->execute();
+			$this->fail( 'Expected a ClientException.' );
+		} catch( ClientException $e ) {
+			$this->assertSame( 1, (int)bug_get_field( $this->issue_id, 'project_id' ) );
+		}
+	}
+
+	/**
+	 * Rejects a note the user can't add in the target project before the issue is moved.
+	 *
+	 * @return void
+	 */
+	public function testMoveIssueRejectsNoteWithoutTargetNotePermissionAndDoesNotMove(): void {
+		$t_old_threshold = config_get( 'add_bugnote_threshold', null, NO_USER, $this->target_project_id );
+		config_set( 'add_bugnote_threshold', NOBODY, NO_USER, $this->target_project_id );
+
+		try {
+			$this->moveIssueToTarget( array( 'text' => 'Note that cannot be added.' ) );
+			$this->fail( 'Expected a ClientException.' );
+		} catch( ClientException $e ) {
+			$this->assertStringContainsString( "Reporter can't add notes", $e->getMessage() );
+			$this->assertSame( 1, (int)bug_get_field( $this->issue_id, 'project_id' ) );
+		} finally {
+			config_set( 'add_bugnote_threshold', $t_old_threshold, NO_USER, $this->target_project_id );
+		}
+	}
+
+	/**
+	 * Rejects a private note the user can't set in the target project before the issue is moved.
+	 *
+	 * @return void
+	 */
+	public function testMoveIssueRejectsPrivateNoteWithoutTargetViewStatePermission(): void {
+		$t_old_threshold = config_get( 'set_view_status_threshold', null, NO_USER, $this->target_project_id );
+		config_set( 'set_view_status_threshold', NOBODY, NO_USER, $this->target_project_id );
+
+		try {
+			$this->moveIssueToTarget( array( 'text' => 'Private note.', 'view_state' => array( 'id' => VS_PRIVATE ) ) );
+			$this->fail( 'Expected a ClientException.' );
+		} catch( ClientException $e ) {
+			$this->assertStringContainsString( "Reporter can't add private notes", $e->getMessage() );
+			$this->assertSame( 1, (int)bug_get_field( $this->issue_id, 'project_id' ) );
+		} finally {
+			config_set( 'set_view_status_threshold', $t_old_threshold, NO_USER, $this->target_project_id );
+		}
+	}
+
+	/**
+	 * Adds a note that only has an attachment, with no text.
+	 *
+	 * @return void
+	 */
+	public function testMoveIssueAddsAttachmentOnlyNote(): void {
+		$t_file_path = tempnam( sys_get_temp_dir(), 'move-issue-' );
+		file_put_contents( $t_file_path, 'IssueMoveCommand attachment only test.' );
+
+		try {
+			$this->moveIssueToTarget( array(
+				'text' => '',
+				'files' => array( array(
+					'name' => 'move-issue.txt',
+					'tmp_name' => $t_file_path,
+					'type' => 'text/plain',
+					'error' => UPLOAD_ERR_OK,
+					'size' => filesize( $t_file_path ),
+				) ),
+			) );
+
+			$this->assertCount( 1, bug_get_attachments( $this->issue_id ) );
+		} finally {
+			if( file_exists( $t_file_path ) ) {
+				unlink( $t_file_path );
+			}
+		}
+	}
+
+	/**
+	 * Rejects a blank note before the issue is moved.
+	 *
+	 * @return void
+	 */
+	public function testMoveIssueRejectsBlankNoteAndDoesNotMove(): void {
+		try {
+			$this->moveIssueToTarget( array( 'text' => '' ) );
+			$this->fail( 'Expected a ClientException.' );
+		} catch( ClientException $e ) {
+			$this->assertSame( 1, (int)bug_get_field( $this->issue_id, 'project_id' ) );
+			$this->assertSame( 0, bugnote_get_latest_id( $this->issue_id ) );
+		}
+	}
+
+	/**
 	 * Executes a move to the fixture target project.
 	 *
 	 * @param array $p_note Optional note payload.
