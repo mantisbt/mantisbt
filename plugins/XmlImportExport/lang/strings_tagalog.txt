@@ -39,6 +39,7 @@
  * @file
  *
  * @author AnakngAraw
+ * @author Jojit fb
  */
 
 $s_plugin_XmlImportExport_title = 'Mga paksang Pang-angkat/Pangluwas';
@@ -51,10 +52,10 @@ $s_plugin_XmlImportExport_cross_references = 'Mga sangguniang matatawid';
 $s_plugin_XmlImportExport_default_strategy = 'Estratehiya ng pagpapalit ng likas na pagtatakda:';
 $s_plugin_XmlImportExport_renumber = 'Muling paglalagay ng bilang';
 $s_plugin_XmlImportExport_renumber_desc = 'Subuking gawing bagong paglalagay ng bilang ang mga sanggunian';
-$s_plugin_XmlImportExport_link = 'Kawing';
-$s_plugin_XmlImportExport_link_desc = 'Gawing isang kawing sa orihinal na bagay';
+$s_plugin_XmlImportExport_link = 'Link';
+$s_plugin_XmlImportExport_link_desc = 'Gawing isang link sa orihinal na bagay';
 $s_plugin_XmlImportExport_disable = 'Huwag paganahin';
-$s_plugin_XmlImportExport_disable_desc = 'Huwag paganahin ang kawing';
+$s_plugin_XmlImportExport_disable_desc = 'Huwag paganahin ang link';
 $s_plugin_XmlImportExport_fallback = 'Paraan ng paghulog-pabalik (hindi magagamit kapag "nagbigay bilang uli"):';
 $s_plugin_XmlImportExport_fallback_category = 'Kategorya ng pagbagsak-balik:';
 $s_plugin_XmlImportExport_keep_same_category = 'Subukang panatilihin ang mismong kategorya';
