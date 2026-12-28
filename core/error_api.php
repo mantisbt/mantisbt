@@ -269,6 +269,13 @@ function error_fatal_handler(): void {
 		return;
 	}
 
+	/**
+	 * @var int    $v_error_type
+	 * @var string $v_error_message
+	 * @var string $v_error_file
+	 * @var int    $v_error_line
+	 * @var array  $v_error_trace
+	 */
 	extract( $t_error, EXTR_PREFIX_ALL, 'v_error' );
 
 	# Check if it's a fatal error; if not, stop here (normal shutdown)
