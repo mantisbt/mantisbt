@@ -470,10 +470,10 @@ function relationship_get( $p_relationship_id ) {
 
 	if( $t_relationship ) {
 		$t_bug_relationship_data = new BugRelationshipData;
-		$t_bug_relationship_data->id = $t_relationship['id'];
-		$t_bug_relationship_data->src_bug_id = $t_relationship['source_bug_id'];
-		$t_bug_relationship_data->dest_bug_id = $t_relationship['destination_bug_id'];
-		$t_bug_relationship_data->type = $t_relationship['relationship_type'];
+		$t_bug_relationship_data->id = (int)$t_relationship['id'];
+		$t_bug_relationship_data->src_bug_id = (int)$t_relationship['source_bug_id'];
+		$t_bug_relationship_data->dest_bug_id = (int)$t_relationship['destination_bug_id'];
+		$t_bug_relationship_data->type = (int)$t_relationship['relationship_type'];
 	} else {
 		throw new ClientException(
 			sprintf( "Unknown relationship '%d'", $p_relationship_id ),
@@ -518,13 +518,13 @@ function relationship_get_all_src( $p_src_bug_id ) {
 
 	while( $t_row = db_fetch_array( $t_result ) ) {
 		$t_bug_relationship_data[$i] = new BugRelationshipData;
-		$t_bug_relationship_data[$i]->id = $t_row['id'];
-		$t_bug_relationship_data[$i]->src_bug_id = $t_row['source_bug_id'];
-		$t_bug_relationship_data[$i]->src_project_id = $t_src_project_id;
-		$t_bug_relationship_data[$i]->dest_bug_id = $t_row['destination_bug_id'];
-		$t_bug_relationship_data[$i]->dest_project_id = $t_row['project_id'];
-		$t_bug_relationship_data[$i]->type = $t_row['relationship_type'];
-		$t_bug_array[] = $t_row['destination_bug_id'];
+		$t_bug_relationship_data[$i]->id = (int)$t_row['id'];
+		$t_bug_relationship_data[$i]->src_bug_id = (int)$t_row['source_bug_id'];
+		$t_bug_relationship_data[$i]->src_project_id = (int)$t_src_project_id;
+		$t_bug_relationship_data[$i]->dest_bug_id = (int)$t_row['destination_bug_id'];
+		$t_bug_relationship_data[$i]->dest_project_id = (int)$t_row['project_id'];
+		$t_bug_relationship_data[$i]->type = (int)$t_row['relationship_type'];
+		$t_bug_array[] = (int)$t_row['destination_bug_id'];
 		$i++;
 	}
 
@@ -571,13 +571,13 @@ function relationship_get_all_dest( $p_dest_bug_id ) {
 
 	while( $t_row = db_fetch_array( $t_result ) ) {
 		$t_bug_relationship_data[$i] = new BugRelationshipData;
-		$t_bug_relationship_data[$i]->id = $t_row['id'];
-		$t_bug_relationship_data[$i]->src_bug_id = $t_row['source_bug_id'];
-		$t_bug_relationship_data[$i]->src_project_id = $t_row['project_id'];
-		$t_bug_relationship_data[$i]->dest_bug_id = $t_row['destination_bug_id'];
-		$t_bug_relationship_data[$i]->dest_project_id = $t_dest_project_id;
-		$t_bug_relationship_data[$i]->type = $t_row['relationship_type'];
-		$t_bug_array[] = $t_row['source_bug_id'];
+		$t_bug_relationship_data[$i]->id = (int)$t_row['id'];
+		$t_bug_relationship_data[$i]->src_bug_id = (int)$t_row['source_bug_id'];
+		$t_bug_relationship_data[$i]->src_project_id = (int)$t_row['project_id'];
+		$t_bug_relationship_data[$i]->dest_bug_id = (int)$t_row['destination_bug_id'];
+		$t_bug_relationship_data[$i]->dest_project_id = (int)$t_dest_project_id;
+		$t_bug_relationship_data[$i]->type = (int)$t_row['relationship_type'];
+		$t_bug_array[] = (int)$t_row['source_bug_id'];
 		$i++;
 	}
 
@@ -634,7 +634,7 @@ function relationship_exists( $p_src_bug_id, $p_dest_bug_id ) {
 
 	if( $t_row = db_fetch_array( $t_result ) ) {
 		# return the first id
-		return $t_row['id'];
+		return (int)$t_row['id'];
 	} else {
 		# no relationship found
 		return 0;

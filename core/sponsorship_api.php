@@ -221,7 +221,7 @@ function sponsorship_get( $p_sponsorship_id ) {
 /**
  * Return an array of Sponsorships associated with the specified bug id
  * @param integer $p_bug_id The bug identifier to retrieve.
- * @return array
+ * @return int[]
  */
 function sponsorship_get_all_ids( $p_bug_id ) {
 	global $g_cache_sponsorships;
@@ -239,7 +239,7 @@ function sponsorship_get_all_ids( $p_bug_id ) {
 
 	$t_sponsorship_ids = array();
 	while( $t_row = db_fetch_array( $t_result ) ) {
-		$t_sponsorship_ids[] = $t_row['id'];
+		$t_sponsorship_ids[] = (int)$t_row['id'];
 		$g_cache_sponsorships[(int)$t_row['id']] = $t_row;
 	}
 
