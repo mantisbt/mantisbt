@@ -4,9 +4,7 @@ namespace Mantis\tests\rest;
 use Generator;
 use stdClass;
 
-require_once 'RestIssueTest.php';
-
-class RestIssueUpdateVersion extends RestBase
+class RestIssueUpdateVersionTest extends RestBase
 {
 	const VERSION_FIELDS = ['version', 'target_version', 'fixed_in_version'];
 
@@ -74,6 +72,14 @@ class RestIssueUpdateVersion extends RestBase
 		$this->issue_id = $t_issue->id;
 		$this->endpoint_issue .= $t_issue->id;
 		$this->deleteIssueAfterRun($t_issue->id);
+	}
+
+	/** A PATCH must not replace omitted version fields with SOAP defaults. */
+	public function testPatchPreservesOmittedVersions(): void {
+		$t_response = $this->builder()->patch( $this->endpoint_issue, [ 'summary' => 'Summary only' ] )->send();
+		$t_issue = $this->getJson( $t_response )->issues[0];
+		$this->assertSame( 'Summary only', $t_issue->summary );
+		$this->getTestIssue();
 	}
 
 	/**

@@ -60,6 +60,146 @@ class IssueUpdateTest extends SoapBase {
 		parent::tearDown();
 	}
 
+	/** Create an issue and fetch the full SOAP object for a read-modify-write cycle. */
+	private function createIssueForUpdate(): stdClass {
+		$t_id = $this->client->mc_issue_add( $this->userName, $this->password, $this->getIssueToAdd() );
+		$this->deleteAfterRun( $t_id );
+		return $this->client->mc_issue_get( $this->userName, $this->password, $t_id );
+	}
+
+	/** Check the SOAP return value and reload the issue from the server. */
+	private function updateAndReload( stdClass $p_issue ): stdClass {
+		$t_result = $this->client->mc_issue_update( $this->userName, $this->password, $p_issue->id, $p_issue );
+		$this->assertTrue( $t_result );
+		return $this->client->mc_issue_get( $this->userName, $this->password, $p_issue->id );
+	}
+
+	public function testUpdateExtendedText(): void {
+		$t_issue = $this->createIssueForUpdate();
+		$t_issue->description = "First line\nSecond line";
+		$t_issue->steps_to_reproduce = 'Open the report';
+		$t_issue->additional_information = 'Mobile only';
+		$t_saved = $this->updateAndReload( $t_issue );
+		$this->assertSame( $t_issue->steps_to_reproduce, $t_saved->steps_to_reproduce );
+		$this->assertSame( $t_issue->additional_information, $t_saved->additional_information );
+		$t_saved->steps_to_reproduce = '';
+		unset( $t_saved->additional_information );
+		$t_updated = $this->updateAndReload( $t_saved );
+		$this->assertFalse( isset( $t_updated->steps_to_reproduce ) );
+		$this->assertSame( $t_issue->description, $t_updated->description );
+		$this->assertSame( $t_issue->additional_information, $t_updated->additional_information );
+	}
+
+	public function testResolveWithAssignmentAndNote(): void {
+		$t_issue = $this->createIssueForUpdate();
+		$t_issue->handler = $t_issue->reporter;
+		$t_issue->status = [ 'name' => 'resolved' ];
+		$t_issue->resolution = [ 'id' => FIXED ];
+		$t_issue->notes = [ [ 'text' => 'Fixed in the release' ] ];
+		$t_saved = $this->updateAndReload( $t_issue );
+		$this->assertEquals( RESOLVED, $t_saved->status->id );
+		$this->assertEquals( FIXED, $t_saved->resolution->id );
+		$this->assertEquals( $t_issue->reporter->id, $t_saved->handler->id );
+		$this->assertCount( 1, $t_saved->notes );
+		$this->assertSame( 'Fixed in the release', $t_saved->notes[0]->text );
+	}
+
+	public function testCustomFieldRejectsInvalidReplacement(): void {
+		$t_name = uniqid( 'field' );
+		$t_id = custom_field_create( $t_name );
+		try {
+			custom_field_link( $t_id, $this->getProjectId() );
+			$t_issue = $this->createIssueForUpdate();
+			$t_issue->custom_fields = [ [ 'field' => [ 'id' => $t_id ], 'value' => 'Saved' ] ];
+			$t_saved = $this->updateAndReload( $t_issue );
+			$t_fields = array_column( $t_saved->custom_fields, 'field' );
+			$t_index = array_search( $t_name, array_column( $t_fields, 'name' ), true );
+			$this->assertNotFalse( $t_index );
+			$this->assertSame( 'Saved', $t_saved->custom_fields[$t_index]->value );
+			$t_saved->summary = 'Rejected';
+			$t_saved->custom_fields[$t_index]->value = str_repeat( 'x', DB_FIELD_SIZE_CF_DEFAULT_VALUE + 1 );
+			try {
+				$this->client->mc_issue_update( $this->userName, $this->password, $t_issue->id, $t_saved );
+				$this->fail( 'Invalid custom field accepted' );
+			} catch( SoapFault $e ) {
+				$this->assertStringContainsString( $t_name, $e->getMessage() );
+			}
+			$t_updated = $this->client->mc_issue_get( $this->userName, $this->password, $t_issue->id );
+			$this->assertSame( $t_issue->summary, $t_updated->summary );
+			$this->assertSame( 'Saved', $t_updated->custom_fields[$t_index]->value );
+		} finally {
+			custom_field_destroy( $t_id );
+		}
+	}
+
+	/** @dataProvider providerInvalidReference */
+	public function testInvalidReferenceLeavesIssueUnchanged( string $p_field, $p_value, string $p_message ): void {
+		$t_issue = $this->createIssueForUpdate();
+		$t_update = clone $t_issue;
+		$t_update->summary = 'Rejected';
+		$t_update->notes = [ [ 'text' => 'Pending' ] ];
+		$t_update->monitors = [ [ 'id' => $t_issue->reporter->id ] ];
+		$t_update->$p_field = $p_value;
+		try {
+			$this->client->mc_issue_update( $this->userName, $this->password, $t_issue->id, $t_update );
+			$this->fail( 'Invalid reference accepted' );
+		} catch( SoapFault $e ) {
+			$this->assertStringEndsWith( 'Client', $e->faultcode );
+			$this->assertStringContainsString( $p_message, $e->getMessage() );
+		}
+		$t_saved = $this->client->mc_issue_get( $this->userName, $this->password, $t_issue->id );
+		$this->assertSame( $t_issue->summary, $t_saved->summary );
+		$this->assertEquals( $t_issue->project->id, $t_saved->project->id );
+		$this->assertObjectNotHasProperty( 'notes', $t_saved );
+		$this->assertCount( 0, $t_saved->monitors );
+	}
+
+	public static function providerInvalidReference(): array {
+		return [
+			'project' => [ 'project', [ 'id' => -1 ], 'Use Move' ],
+			'handler' => [ 'handler', [ 'id' => 99999999 ], 'User with id' ],
+			'category' => [ 'category', 'Non-existent category', 'Category' ],
+			'version' => [ 'version', 'Non-existent version', 'Version' ],
+			'tag after valid note and monitor' => [ 'tags', [ [ 'id' => 99999999 ] ], 'Tag' ],
+		];
+	}
+
+	/** @dataProvider providerDeniedUpdate */
+	public function testDeniedUpdate( int $p_level, int $p_status, string $p_message ): void {
+		$t_issue = $this->createIssueForUpdate();
+		if( $p_status == RESOLVED ) {
+			$t_issue->status = [ 'id' => RESOLVED ];
+			$t_issue->resolution = [ 'id' => FIXED ];
+			$t_issue = $this->updateAndReload( $t_issue );
+		}
+		$t_name = uniqid( 'soap' );
+		$t_password = bin2hex( random_bytes( 12 ) );
+		user_create( $t_name, $t_password, $t_name . '@localhost.localdomain', $p_level );
+		try {
+			$t_update = $this->client->mc_issue_get( $t_name, $t_password, $t_issue->id );
+			$t_update->summary = 'Denied';
+			try {
+				$this->client->mc_issue_update( $t_name, $t_password, $t_issue->id, $t_update );
+				$this->fail( 'Restricted update accepted' );
+			} catch( SoapFault $e ) {
+				$this->assertStringEndsWith( 'Client', $e->faultcode );
+				$this->assertStringContainsString( $p_message, $e->getMessage() );
+			}
+			$t_saved = $this->client->mc_issue_get( $this->userName, $this->password, $t_issue->id );
+			$this->assertSame( $t_issue->summary, $t_saved->summary );
+			$this->assertEquals( $p_status, $t_saved->status->id );
+		} finally {
+			user_delete( user_get_id_by_name( $t_name ) );
+		}
+	}
+
+	public static function providerDeniedUpdate(): array {
+		return [
+			'reporter' => [ REPORTER, NEW_, 'Access denied' ],
+			'read-only' => [ UPDATER, RESOLVED, 'read-only' ],
+		];
+	}
+
 	/**
 	 * A test case that tests the following:
 	 * 1. Ability to create an issue with only the mandatory parameters.
@@ -126,6 +266,31 @@ class IssueUpdateTest extends SoapBase {
 
 		$this->assertEquals( 10, $t_issue->resolution->id );
 		$this->assertEquals( 'open', $t_issue->resolution->name );
+	}
+
+	/** Unlike REST PATCH, a full SOAP update clears omitted versions. */
+	public function testUpdateClearsOmittedVersions(): void {
+		$t_name = uniqid( 'release' );
+		$t_version_id = $this->client->mc_project_version_add( $this->userName, $this->password, [
+			'project_id' => $this->getProjectId(), 'name' => $t_name, 'released' => true,
+			'description' => 'Test release', 'obsolete' => false, 'date_order' => date( 'c' ),
+		] );
+		$this->deleteVersionAfterRun( $t_version_id );
+		$t_fields = [ 'version', 'target_version', 'fixed_in_version' ];
+		$t_issue = $this->getIssueToAdd();
+		$t_id = $this->client->mc_issue_add( $this->userName, $this->password,
+			$t_issue + array_fill_keys( $t_fields, $t_name ) );
+		$this->deleteAfterRun( $t_id );
+		$t_created = $this->client->mc_issue_get( $this->userName, $this->password, $t_id );
+		foreach( $t_fields as $t_field ) {
+			$this->assertSame( $t_name, $t_created->$t_field, $t_field );
+		}
+
+		$this->client->mc_issue_update( $this->userName, $this->password, $t_id, $t_issue );
+		$t_updated = $this->client->mc_issue_get( $this->userName, $this->password, $t_id );
+		foreach( $t_fields as $t_field ) {
+			$this->assertFalse( isset( $t_updated->$t_field ), $t_field );
+		}
 	}
 
 	/**
@@ -309,11 +474,10 @@ class IssueUpdateTest extends SoapBase {
 
 		$t_issue->handler = $t_admin_user;
 
-		$this->client->mc_issue_update( $this->userName, $this->password, $t_issue_id, $t_issue );
-
-		$t_updated_issue = $this->client->mc_issue_get( $this->userName, $this->password, $t_issue_id );
-
+		$t_updated_issue = $this->updateAndReload( $t_issue );
 		$this->assertEquals( $t_admin_user->id, $t_updated_issue->handler->id, 'handler.id' );
+		$t_updated_issue->handler = [ 'id' => NO_USER ];
+		$this->assertFalse( isset( $this->updateAndReload( $t_updated_issue )->handler ) );
 	}
 
 	/**

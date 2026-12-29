@@ -153,6 +153,24 @@ class RestIssueTest extends RestBase {
 		$this->assertEquals( FEEDBACK, $t_issue->status->id );
 	}
 
+	public function testFeedbackReplyPreservesAutomaticAssignment(): void {
+		$t_response = $this->builder()->post( '/issues', $this->getIssueToAdd() )->send();
+		$t_issue = $this->getJson( $t_response, HTTP_STATUS_CREATED )->issue;
+		$this->deleteIssueAfterRun( $t_issue->id );
+		$t_url = '/issues/' . $t_issue->id;
+		$t_response = $this->builder()->patch( $t_url, [ 'status' => [ 'id' => FEEDBACK ] ] )->send();
+		$this->assertEquals( FEEDBACK, $this->getJson( $t_response )->issues[0]->status->id );
+
+		$t_response = $this->builder()->patch( $t_url, [
+			'handler' => [ 'id' => $t_issue->reporter->id ],
+			'notes' => [ [ 'text' => 'Taking this issue' ] ],
+		] )->send();
+		$t_updated = $this->getJson( $t_response )->issues[0];
+		$this->assertEquals( $t_issue->reporter->id, $t_updated->handler->id );
+		$this->assertSame( 'Taking this issue', $t_updated->notes[0]->text );
+		$this->assertEquals( ASSIGNED, $t_updated->status->id );
+	}
+
 	public function testCreateIssueWithLongText() {
 		$t_long_text = str_repeat( 'x', config_get_global( 'max_textarea_length' ) );
 
@@ -239,11 +257,18 @@ class RestIssueTest extends RestBase {
 
 		$t_response = $this->builder()->patch(
 			'/issues/' . $t_issue_id,
-			array( 'summary' => $t_issue_to_add['summary'] . "\rsecond line" )
+			array(
+				'summary' => $t_issue_to_add['summary'] . "\rsecond line",
+				'notes' => [ [ 'text' => 'Do not save this note' ] ],
+			)
 		)->send();
 		$this->assertEquals( HTTP_STATUS_BAD_REQUEST, $t_response->getStatusCode(),
 			'Updating an issue with a multiline summary should fail'
 		);
+		$t_response = $this->builder()->get( '/issues/' . $t_issue_id )->send();
+		$t_issue = $this->getJson( $t_response )->issues[0];
+		$this->assertSame( $t_issue_to_add['summary'], $t_issue->summary );
+		$this->assertObjectNotHasProperty( 'notes', $t_issue );
 	}
 
 	public function testCreateIssueWithEnumIds() {
