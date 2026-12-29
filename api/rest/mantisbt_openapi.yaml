@@ -639,7 +639,11 @@ paths:
       summary: Update an issue
       operationId: IssueUpdate
       description: |-
-        Applies the supplied fields to an existing issue. For optimistic concurrency, first read
+        Send only the fields to change. Omitting a field does not clear it. Workflow rules still
+        apply: assigning a handler can change the status. If supplied, `id` and `project` must
+        match the current issue and project. Use the move operation to change projects.
+
+        The response contains the updated issue in `issues[0]`. For optimistic concurrency, first read
         the issue and send its `ETag` in `If-Match`. A mismatch returns `412 Precondition Failed`.
       tags:
         - 'Issues'
@@ -2455,8 +2459,26 @@ components:
                 type: number
     IssueAdd:
       $ref: '#/components/schemas/Issue'
+    IssueUpdateNote:
+      type: object
+      description: New notes use the current user as reporter and require text unless the project allows time without a note.
+      properties:
+        text:
+          type: string
+        view_state:
+          $ref: '#/components/schemas/ViewStateEnum'
+        time_tracking:
+          type: object
+          required: [duration]
+          properties:
+            duration:
+              description: Minutes as an integer or a duration such as `01:15` when time tracking is enabled.
+              oneOf:
+                - type: integer
+                - type: string
     IssueUpdate:
       type: object
+      minProperties: 1
       properties:
         id:
           type: integer
@@ -2475,20 +2497,18 @@ components:
         category:
           $ref: '#/components/schemas/CategoryRef'
         priority:
-          type: object
-          properties:
-            name:
-              type: string
+          $ref: '#/components/schemas/ObjectRef'
         handler:
           type: object
+          nullable: true
+          description: Assign by user ID or username. Send `null` or `{"id":0}` to unassign.
           properties:
+            id:
+              type: integer
             name:
               type: string
         status:
-          type: object
-          properties:
-            name:
-              type: string
+          $ref: '#/components/schemas/ObjectRef'
         severity:
           type: object
           properties:
@@ -2533,6 +2553,7 @@ components:
               type: string
         version:
           type: object
+          description: Send `{"id":0}` to clear the product version.
           properties:
             id:
               type: integer
@@ -2540,6 +2561,7 @@ components:
               type: string
         fixed_in_version:
           type: object
+          description: Send `{"id":0}` to clear the fixed version.
           properties:
             id:
               type: integer
@@ -2547,6 +2569,7 @@ components:
               type: string
         target_version:
           type: object
+          description: Send `{"id":0}` to clear the target version.
           properties:
             id:
               type: integer
@@ -2555,14 +2578,23 @@ components:
         sticky:
           type: boolean
         due_date:
-          type: string
-          format: date
+          description: Supply a date, a date and time with offset, or a Unix timestamp in seconds. Send `null` to clear it.
+          anyOf:
+            - type: string
+              format: date
+            - type: string
+              format: date-time
+              nullable: true
+            - type: integer
+              format: int64
         date_submitted:
           type: string
           format: date-time
+          readOnly: true
         date_updated:
           type: string
           format: date-time
+          readOnly: true
         profile_id:
           type: integer
         os:
@@ -2573,45 +2605,45 @@ components:
           type: string
         platform:
           type: string
+        tags:
+          type: array
+          description: Replace tags by ID or name. New names create tags if permitted. Send `[]` to detach all tags.
+          items:
+            $ref: '#/components/schemas/ObjectRef'
         monitors:
           type: array
-          items:
-            $ref: '#/components/schemas/UserRef'
-        custom_fields:
-          type: array
+          description: Replace monitors by user ID. Send `[]` to remove all monitors you have permission to remove.
           items:
             type: object
-            properties:
-              field:
-                type: object
-                properties:
-                  name:
-                    type: string
-              value:
-                type: string
-        notes:
-          type: array
-          items:
-            type: object
+            required: [id]
             properties:
               id:
-                type: number
-              reporter:
-                type: object
-                properties:
-                  name:
-                    type: string
-              text:
+                type: integer
+        custom_fields:
+          type: array
+          description: Update only the specified fields by ID or name.
+          items:
+            type: object
+            required: [field, value]
+            properties:
+              field:
+                $ref: '#/components/schemas/ObjectRef'
+              value:
                 type: string
-              view_state:
-                type: object
+        note:
+          $ref: '#/components/schemas/IssueUpdateNote'
+        notes:
+          type: array
+          description: |-
+            Omit `id` to add a note. Supply `id` to edit only the provided fields of a visible note.
+            An empty list does not delete notes. The server ignores unknown or invisible note IDs.
+          items:
+            allOf:
+              - $ref: '#/components/schemas/IssueUpdateNote'
+              - type: object
                 properties:
                   id:
-                    type: number
-                  name:
-                    type: string
-                  label:
-                    type: string
+                    type: integer
     ProjectAdd:
       type: object
       properties:
@@ -2811,7 +2843,33 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/IssueUpdate'
-      description: ''
+          examples:
+            schedule:
+              summary: Raise priority and set a due date
+              value:
+                priority: {name: high}
+                due_date: '2030-06-12T11:42:00+00:00'
+            resolve:
+              summary: Assign and resolve with a note
+              value:
+                handler: {id: 7}
+                status: {name: resolved}
+                resolution: {name: fixed}
+                note:
+                  text: Fixed in the release.
+            editNote:
+              summary: Change the time on an existing note without changing its text
+              value:
+                notes:
+                  - id: 42
+                    time_tracking: {duration: '00:35'}
+            clear:
+              summary: Unassign and clear the due date, tags and monitors
+              value:
+                handler: null
+                due_date: null
+                tags: []
+                monitors: []
       required: true
     ProjectAdd:
       content:
