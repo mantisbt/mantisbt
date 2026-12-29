@@ -23,36 +23,27 @@
  * @link http://www.mantisbt.org
  *
  * @uses core.php
- * @uses access_api.php
- * @uses bug_api.php
- * @uses config_api.php
  * @uses form_api.php
  * @uses gpc_api.php
- * @uses helper_api.php
  * @uses print_api.php
  */
 
 require_once( 'core.php' );
-require_api( 'access_api.php' );
-require_api( 'bug_api.php' );
-require_api( 'config_api.php' );
 require_api( 'form_api.php' );
 require_api( 'gpc_api.php' );
-require_api( 'helper_api.php' );
 require_api( 'print_api.php' );
 
 form_security_validate( 'bug_stick' );
 
 $f_bug_id = gpc_get_int( 'bug_id' );
-$t_bug = bug_get( $f_bug_id, true );
 $f_action = gpc_get_string( 'action' );
 
-# Override the current project to avoid problems with categories and handlers lists etc.
-project_override( $t_bug->project_id );
-
-access_ensure_bug_level( config_get( 'set_bug_sticky_threshold' ), $f_bug_id );
-
-bug_set_field( $f_bug_id, 'sticky', 'stick' == $f_action );
+$t_command = new IssueUpdateCommand( [
+	'query' => [ 'issue_id' => $f_bug_id ],
+	'payload' => [ 'sticky' => $f_action == 'stick' ],
+	'options' => [ 'form' => true, 'mute' => true ],
+] );
+$t_command->execute();
 
 form_security_purge( 'bug_stick' );
 
