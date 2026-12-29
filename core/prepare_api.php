@@ -31,6 +31,7 @@
  * @uses constant_inc.php
  * @uses helper_api.php
  * @uses lang_api.php
+ * @uses print_api.php
  * @uses profile_api.php
  * @uses project_api.php
  * @uses relationship_api.php
@@ -47,6 +48,7 @@ require_api( 'config_api.php' );
 require_api( 'constant_inc.php' );
 require_api( 'helper_api.php' );
 require_api( 'lang_api.php' );
+require_api( 'print_api.php' );
 require_api( 'profile_api.php' );
 require_api( 'project_api.php' );
 require_api( 'relationship_api.php' );
@@ -307,6 +309,44 @@ function prepare_enum_list( $p_enum_name ): array {
 	}
 
 	return $t_values;
+}
+
+/**
+ * Prepares the list of statuses that the current user can set an issue to.
+ *
+ * Each entry has the id and name of the status, as in other APIs, and the
+ * localized label to display. The current status is always included. The
+ * statuses are in the order of the workflow, if one is defined.
+ *
+ * @param int      $p_status      The current status of the issue.
+ * @param bool     $p_allow_close True to include the closed status if the
+ *                                issue is resolved, even if the user does not
+ *                                have the access level to set it.
+ * @param int|null $p_project_id  The project id, or null for the current project.
+ *
+ * @return array The statuses, each with id, name and label.
+ */
+function prepare_status_list( $p_status, $p_allow_close = false, $p_project_id = null ): array {
+	$t_project_id = $p_project_id ?? helper_get_current_project();
+
+	$t_enum_string = config_get( 'status_enum_string', null, null, $t_project_id );
+	$t_labels = get_status_option_list(
+		access_get_project_level( $t_project_id ),
+		$p_status,
+		/* show current */ true,
+		$p_allow_close,
+		$t_project_id );
+
+	$t_statuses = array();
+	foreach( $t_labels as $t_id => $t_label ) {
+		$t_statuses[] = array(
+			'id' => (int)$t_id,
+			'name' => MantisEnum::getLabel( $t_enum_string, $t_id ),
+			'label' => $t_label,
+		);
+	}
+
+	return $t_statuses;
 }
 
 /**

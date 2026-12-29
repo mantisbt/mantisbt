@@ -453,6 +453,75 @@ class PrepareTest extends MantisCoreBase {
 	}
 
 	/**
+	 * Tests prepare_status_list() lists the statuses that the workflow allows
+	 * and the user has the access level to set, with the current status.
+	 */
+	public function testPrepareStatusList() {
+		$t_project_id = $this->createProject();
+		$t_user_id = $this->createUser( UPDATER );
+		$this->setTestConfig( 'status_enum_workflow', array(
+			ACKNOWLEDGED => '50:assigned,20:feedback,80:resolved',
+		) );
+		$this->setTestConfig( 'set_status_threshold', array( RESOLVED => DEVELOPER ) );
+		$this->setTestConfig( 'update_bug_status_threshold', UPDATER );
+
+		$t_list = prepare_status_list( ACKNOWLEDGED, false, $t_project_id );
+		$this->assertSame( array( ASSIGNED, FEEDBACK, RESOLVED, ACKNOWLEDGED ), array_column( $t_list, 'id' ) );
+		$this->assertSame(
+			array( 'id' => FEEDBACK, 'name' => 'feedback', 'label' => get_enum_element( 'status', FEEDBACK ) ),
+			$t_list[1] );
+
+		$this->assertTrue( auth_attempt_script_login( user_get_username( $t_user_id ), 'password' ) );
+		$t_list = prepare_status_list( ACKNOWLEDGED, false, $t_project_id );
+		$this->assertSame( array( ASSIGNED, FEEDBACK, ACKNOWLEDGED ), array_column( $t_list, 'id' ) );
+	}
+
+	/**
+	 * Tests prepare_status_list() adds the closed status on request, but only
+	 * for an issue that is resolved.
+	 */
+	public function testPrepareStatusListAllowClose() {
+		$t_project_id = $this->createProject();
+		$t_user_id = $this->createUser( REPORTER );
+		$this->setTestConfig( 'status_enum_workflow', array() );
+		$this->setTestConfig( 'set_status_threshold', array() );
+		$this->setTestConfig( 'bug_submit_status', NEW_ );
+		$this->setTestConfig( 'report_bug_threshold', UPDATER );
+		$this->setTestConfig( 'update_bug_status_threshold', DEVELOPER );
+		$this->assertTrue( auth_attempt_script_login( user_get_username( $t_user_id ), 'password' ) );
+
+		$t_cases = array(
+			array( RESOLVED, false, array( RESOLVED ) ),
+			array( RESOLVED, true, array( RESOLVED, CLOSED ) ),
+			array( ASSIGNED, true, array( ASSIGNED ) ),
+		);
+		foreach( $t_cases as list( $t_status, $t_allow_close, $t_expected ) ) {
+			$t_list = prepare_status_list( $t_status, $t_allow_close, $t_project_id );
+			$this->assertSame( $t_expected, array_column( $t_list, 'id' ) );
+		}
+	}
+
+	/**
+	 * Tests prepare_status_list() uses the statuses of the project, which is
+	 * the current one by default.
+	 */
+	public function testPrepareStatusListFollowsProject() {
+		$t_project_id = $this->createProject();
+		config_set( 'status_enum_string', '10:new,15:triaged,90:closed', NO_USER, $t_project_id );
+		config_set( 'status_enum_workflow', array(), NO_USER, $t_project_id );
+
+		$t_names = array_column( prepare_status_list( NEW_, false, $t_project_id ), 'name' );
+		$this->assertSame( array( 'new', 'triaged', 'closed' ), $t_names );
+
+		project_override( $t_project_id );
+		try {
+			$this->assertSame( $t_names, array_column( prepare_status_list( NEW_ ), 'name' ) );
+		} finally {
+			project_override( null );
+		}
+	}
+
+	/**
 	 * Tests prepare_version_list() filters by released state and excludes
 	 * obsolete versions unless they are selected.
 	 */
