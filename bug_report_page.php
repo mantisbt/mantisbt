@@ -27,114 +27,59 @@
  * @uses authentication_api.php
  * @uses bug_api.php
  * @uses collapse_api.php
- * @uses columns_api.php
  * @uses config_api.php
  * @uses constant_inc.php
  * @uses custom_field_api.php
- * @uses date_api.php
  * @uses datetimepicker_api.ph
  * @uses dropzone_api.php
  * @uses error_api.php
  * @uses event_api.php
- * @uses file_api.php
  * @uses form_api.php
  * @uses gpc_api.php
  * @uses helper_api.php
  * @uses html_api.php
  * @uses lang_api.php
  * @uses print_api.php
- * @uses profile_api.php
  * @uses project_api.php
  * @uses relationship_api.php
  * @uses string_api.php
  * @uses utility_api.php
- * @uses version_api.php
  *
  * Unhandled exceptions will be caught by the default error handler
  * @noinspection PhpUnhandledExceptionInspection
  */
-
-use Mantis\Exceptions\ClientException;
 
 require_once( 'core.php' );
 require_api( 'access_api.php' );
 require_api( 'authentication_api.php' );
 require_api( 'bug_api.php' );
 require_api( 'collapse_api.php' );
-require_api( 'columns_api.php' );
 require_api( 'config_api.php' );
 require_api( 'constant_inc.php' );
 require_api( 'custom_field_api.php' );
-require_api( 'date_api.php' );
 require_api( 'error_api.php' );
 require_api( 'event_api.php' );
-require_api( 'file_api.php' );
 require_api( 'form_api.php' );
 require_api( 'gpc_api.php' );
 require_api( 'helper_api.php' );
 require_api( 'html_api.php' );
 require_api( 'lang_api.php' );
 require_api( 'print_api.php' );
-require_api( 'profile_api.php' );
 require_api( 'project_api.php' );
 require_api( 'relationship_api.php' );
 require_api( 'string_api.php' );
 require_api( 'utility_api.php' );
-require_api( 'version_api.php' );
 
 $f_master_bug_id = gpc_get_int( 'm_id', 0 );
+$f_report_stay = gpc_get_bool( 'report_stay', false );
+$f_copy_notes_from_parent = gpc_get_bool( 'copy_notes_from_parent', false );
+$f_copy_attachments_from_parent = gpc_get_bool( 'copy_attachments_from_parent', false );
+
+$t_query = array();
 
 if( $f_master_bug_id > 0 ) {
-	# master bug exists...
-	bug_ensure_exists( $f_master_bug_id );
-
-	# master bug is not read-only...
-	if( bug_is_readonly( $f_master_bug_id ) ) {
-		throw new ClientException( "Bug is read-only",
-				ERROR_BUG_READ_ONLY_ACTION_DENIED,
-				[ $f_master_bug_id ] );
-	}
-
-	# User can view the master bug
-	access_ensure_bug_level( config_get( 'view_bug_threshold' ), $f_master_bug_id );
-
-	$t_bug = bug_get( $f_master_bug_id, true );
-
-	#@@@ (thraxisp) Note that the master bug is cloned into the same project as the master, independent of
-	#       what the current project is set to.
-	if( $t_bug->project_id != helper_get_current_project() ) {
-		# in case the current project is not the same project of the bug we are viewing...
-		# ... override the current project. This to avoid problems with categories and handlers lists etc.
-		project_override( $t_bug->project_id );
-		$t_changed_project = true;
-	} else {
-		$t_changed_project = false;
-	}
-
-	access_ensure_project_level( config_get( 'report_bug_threshold' ) );
-
-	$f_build				= $t_bug->build;
-	$f_platform				= $t_bug->platform;
-	$f_os					= $t_bug->os;
-	$f_os_build				= $t_bug->os_build;
-	$f_product_version		= $t_bug->version;
-	$f_target_version		= $t_bug->target_version;
-	$f_profile_id			= 0;
-	$f_handler_id			= $t_bug->handler_id;
-
-	$f_category_id			= $t_bug->category_id;
-	$f_reproducibility		= $t_bug->reproducibility;
-	$f_eta					= $t_bug->eta;
-	$f_severity				= $t_bug->severity;
-	$f_priority				= $t_bug->priority;
-	$f_summary				= $t_bug->summary;
-	$f_description			= $t_bug->description;
-	$f_steps_to_reproduce	= $t_bug->steps_to_reproduce;
-	$f_additional_info		= $t_bug->additional_information;
-	$f_view_state			= (int)$t_bug->view_state;
-	$f_due_date				= $t_bug->due_date;
-
-	$t_project_id			= $t_bug->project_id;
+	# The issue is cloned into the project it belongs to.
+	$t_query['clone_issue_id'] = $f_master_bug_id;
 } else {
 	# Get Project Id and set it as current
 	$t_current_project = helper_get_current_project();
@@ -167,82 +112,51 @@ if( $f_master_bug_id > 0 ) {
 		print_header_redirect( 'login_select_proj_page.php?ref=bug_report_page.php' );
 	}
 
-	access_ensure_project_level( config_get( 'report_bug_threshold' ) );
+	$t_query['project_id'] = $t_current_project;
 
-	$f_build				= gpc_get_string( 'build', '' );
-	$f_platform				= gpc_get_string( 'platform', '' );
-	$f_os					= gpc_get_string( 'os', '' );
-	$f_os_build				= gpc_get_string( 'os_build', '' );
-	$f_product_version		= gpc_get_string( 'product_version', '' );
-	$f_target_version		= gpc_get_string( 'target_version', '' );
-	$f_profile_id			= gpc_get_int( 'profile_id', 0 );
-	$f_handler_id			= gpc_get_int( 'handler_id', 0 );
-
-	$f_category_id			= gpc_get_int( 'category_id', 0 );
-	$f_reproducibility		= gpc_get_int( 'reproducibility', (int)config_get( 'default_bug_reproducibility' ) );
-	$f_eta					= gpc_get_int( 'eta', (int)config_get( 'default_bug_eta' ) );
-	$f_severity				= gpc_get_int( 'severity', (int)config_get( 'default_bug_severity' ) );
-	$f_priority				= gpc_get_int( 'priority', (int)config_get( 'default_bug_priority' ) );
-	$f_summary				= gpc_get_string( 'summary', '' );
-	$f_description			= gpc_get_string( 'description', config_get( 'default_bug_description' ) );
-	$f_steps_to_reproduce	= gpc_get_string( 'steps_to_reproduce', config_get( 'default_bug_steps_to_reproduce' ) );
-	$f_additional_info		= gpc_get_string( 'additional_info', config_get( 'default_bug_additional_info' ) );
-	$f_view_state			= gpc_get_int( 'view_state', (int)config_get( 'default_bug_view_status' ) );
-	$f_due_date				= gpc_get_string( 'due_date', date_strtotime( config_get( 'due_date_default' ) ) );
-
-	if( $f_due_date == '' ) {
-		$f_due_date = date_get_null();
+	# The form can be prefilled via the request, e.g. when reporting more issues.
+	$t_prefill_strings = array(
+		'build', 'platform', 'os', 'os_build', 'product_version',
+		'target_version', 'summary', 'description', 'steps_to_reproduce',
+		'additional_info', 'due_date'
+	);
+	foreach( $t_prefill_strings as $t_field ) {
+		if( gpc_isset( $t_field ) ) {
+			$t_query[$t_field] = gpc_get_string( $t_field );
+		}
 	}
 
-	$t_changed_project		= false;
+	$t_prefill_ints = array(
+		'profile_id', 'handler_id', 'category_id', 'reproducibility', 'eta',
+		'severity', 'priority', 'view_state'
+	);
+	foreach( $t_prefill_ints as $t_field ) {
+		if( gpc_isset( $t_field ) ) {
+			$t_query[$t_field] = gpc_get_int( $t_field );
+		}
+	}
 }
 
-$f_report_stay			= gpc_get_bool( 'report_stay', false );
-$f_copy_notes_from_parent         = gpc_get_bool( 'copy_notes_from_parent', false );
-$f_copy_attachments_from_parent   = gpc_get_bool( 'copy_attachments_from_parent', false );
+$t_command = new IssueAddPageCommand( array( 'query' => $t_query ) );
+$t_result = $t_command->execute();
 
-$t_fields = config_get( 'bug_report_page_fields' );
-$t_fields = columns_filter_disabled( $t_fields );
+$t_project_id = $t_result['project_id'];
+$t_changed_project = $t_result['project_changed'];
+$t_show = $t_result['show'];
+$t_configs = $t_result['configs'];
+$t_defaults = $t_result['defaults'];
 
-$t_show_category = in_array( 'category_id', $t_fields );
-$t_show_reproducibility = in_array( 'reproducibility', $t_fields );
-$t_show_eta = in_array( 'eta', $t_fields );
-$t_show_severity = in_array( 'severity', $t_fields );
-$t_show_priority = in_array( 'priority', $t_fields );
-$t_show_steps_to_reproduce = in_array( 'steps_to_reproduce', $t_fields );
-$t_show_handler = in_array( 'handler', $t_fields )
-	&& access_has_project_level( config_get( 'update_bug_assign_threshold' ) );
-$t_show_monitors = in_array( 'monitors', $t_fields )
-	&& access_has_project_level( config_get( 'monitor_add_others_bug_threshold' ) );
-$t_show_profiles = config_get( 'enable_profiles' );
-$t_show_platform = $t_show_profiles && in_array( 'platform', $t_fields );
-$t_show_os = $t_show_profiles && in_array( 'os', $t_fields );
-$t_show_os_build = $t_show_profiles && in_array( 'os_build', $t_fields );
-$t_show_resolution = in_array( 'resolution', $t_fields );
-$t_show_status = in_array( 'status', $t_fields );
-$t_show_tags =
-	in_array( 'tags', $t_fields ) &&
-	access_has_project_level(
-		config_get( 'tag_attach_threshold', /* default */ null, /* user */ null, $t_project_id ),
-		$t_project_id );
+# The command restores the project override when done, so set it for the
+# rest of the page, which is rendered in the context of the project the
+# issue is reported to.
+project_override( $t_project_id );
 
-$t_show_versions = version_should_show_product_version( $t_project_id );
-$t_show_product_version = $t_show_versions && in_array( 'product_version', $t_fields );
-$t_show_product_build = $t_show_versions && in_array( 'product_build', $t_fields ) && config_get( 'enable_product_build' ) == ON;
-$t_show_target_version = $t_show_versions && in_array( 'target_version', $t_fields ) && access_has_project_level( config_get( 'roadmap_update_threshold' ) );
-$t_show_additional_info = in_array( 'additional_info', $t_fields );
-$t_show_due_date = in_array( 'due_date', $t_fields ) && access_has_project_level( config_get( 'due_date_update_threshold' ), helper_get_current_project(), auth_get_current_user_id() );
-if( $t_show_due_date ) {
+if( $t_show['due_date'] ) {
 	require_api( 'datetimepicker_api.php' );
 }
-$t_show_attachments = in_array( 'attachments', $t_fields ) && file_allow_bug_upload() && !event_signal( 'EVENT_REPORT_BUG_MODERATE_CHECK', array() );
-if( $t_show_attachments ) {
+if( $t_show['attachments'] ) {
 	require_api( 'dropzone_api.php' );
 }
-$t_show_view_state = in_array( 'view_state', $t_fields ) && access_has_project_level( config_get( 'set_view_status_threshold' ) );
-$t_max_length = config_get_global( 'max_textarea_length' );
-
-$t_has_profiles = count( profile_get_all_for_user( auth_get_current_user_id() ) ) > 0;
 
 # don't index bug report page
 html_robots_noindex();
@@ -252,7 +166,7 @@ layout_page_header( lang_get( 'report_bug_link' ) );
 layout_page_begin( __FILE__ );
 
 $t_form_encoding = '';
-if( $t_show_attachments ) {
+if( $t_show['attachments'] ) {
 	$t_form_encoding = 'enctype="multipart/form-data"';
 }
 ?>
@@ -277,37 +191,38 @@ if( $t_show_attachments ) {
 <?php
 	event_signal( 'EVENT_REPORT_BUG_FORM_TOP', array( $t_project_id ) );
 
-	if( $t_show_category ) {
-		$t_allow_no_category = config_get( 'allow_no_category' );
+	if( $t_show['category'] ) {
 ?>
 	<tr>
 		<th class="category width-30">
-			<?php echo $t_allow_no_category ? '' : '<span class="required">*</span> '; ?>
+			<?php echo $t_configs['category_required'] ? '<span class="required">*</span> ' : ''; ?>
 			<label for="category_id">
 				<?php print_documentation_link( 'category' ); ?>
 			</label>
 		</th>
 		<td>
 			<?php if( $t_changed_project ) {
-				/** @noinspection PhpUndefinedVariableInspection */
 				echo '['
-					. string_html_specialchars( project_get_field( $t_bug->project_id, 'name' ) )
+					. string_html_specialchars( project_get_field( $t_project_id, 'name' ) )
 					. '] ';
 			} ?>
 			<select id="category_id" name="category_id" class="autofocus input-sm" <?php
 				echo helper_get_tab_index();
-				echo $t_allow_no_category ? '' : ' required';
+				echo $t_configs['category_required'] ? ' required' : '';
 			?>>
-				<?php
-					print_category_option_list( $f_category_id, null, true );
-				?>
+				<?php if( $t_configs['category_required'] ) { ?>
+				<option value="" disabled hidden<?php check_selected( $t_defaults['category_id'], 0 ) ?>><?php echo string_attribute( lang_get( 'select_option' ) ) ?></option>
+				<?php } else { ?>
+				<option value="0"<?php check_selected( $t_defaults['category_id'], 0 ) ?>><?php echo lang_get( 'no_category' ) ?></option>
+				<?php } ?>
+				<?php print_option_list( $t_configs['category'], $t_defaults['category_id'] ) ?>
 			</select>
 		</td>
 	</tr>
 <?php
 	}
 
-	if( $t_show_reproducibility ) {
+	if( $t_show['reproducibility'] ) {
 ?>
 
 	<tr>
@@ -316,14 +231,14 @@ if( $t_show_attachments ) {
 		</th>
 		<td>
 			<select <?php echo helper_get_tab_index() ?> id="reproducibility" name="reproducibility" class="input-sm">
-				<?php print_enum_string_option_list( 'reproducibility', $f_reproducibility ) ?>
+				<?php print_option_list( $t_configs['reproducibility'], $t_defaults['reproducibility'] ) ?>
 			</select>
 		</td>
 	</tr>
 <?php
 	}
 
-	if( $t_show_eta ) {
+	if( $t_show['eta'] ) {
 ?>
 
 	<tr>
@@ -332,14 +247,14 @@ if( $t_show_attachments ) {
 		</th>
 		<td>
 			<select <?php echo helper_get_tab_index() ?> id="eta" name="eta" class="input-sm">
-				<?php print_enum_string_option_list( 'eta', $f_eta ) ?>
+				<?php print_option_list( $t_configs['eta'], $t_defaults['eta'] ) ?>
 			</select>
 		</td>
 	</tr>
 <?php
 	}
 
-	if( $t_show_severity ) {
+	if( $t_show['severity'] ) {
 ?>
 	<tr>
 		<th class="category">
@@ -347,14 +262,14 @@ if( $t_show_attachments ) {
 		</th>
 		<td>
 			<select <?php echo helper_get_tab_index() ?> id="severity" name="severity" class="input-sm">
-				<?php print_enum_string_option_list( 'severity', $f_severity ) ?>
+				<?php print_option_list( $t_configs['severity'], $t_defaults['severity'] ) ?>
 			</select>
 		</td>
 	</tr>
 <?php
 	}
 
-	if( $t_show_priority ) {
+	if( $t_show['priority'] ) {
 ?>
 	<tr>
 		<th class="category">
@@ -362,41 +277,37 @@ if( $t_show_attachments ) {
 		</th>
 		<td>
 			<select <?php echo helper_get_tab_index() ?> id="priority" name="priority" class="input-sm">
-				<?php print_enum_string_option_list( 'priority', $f_priority ) ?>
+				<?php print_option_list( $t_configs['priority'], $t_defaults['priority'] ) ?>
 			</select>
 		</td>
 	</tr>
 <?php
 	}
 
-	if( $t_show_due_date ) {
-		$t_date_to_display = '';
-
-		if( !date_is_null( $f_due_date ) ) {
-			$t_date_to_display = date( config_get( 'normal_date_format' ), $f_due_date );
-		}
+	if( $t_show['due_date'] ) {
 ?>
 	<tr>
 		<th class="category">
 			<label for="due_date"><?php print_documentation_link( 'due_date' ) ?></label>
 		</th>
 		<td>
-			<?php datetimepicker_print( $t_date_to_display, 'due_date' ) ?>
+			<?php datetimepicker_print( $t_defaults['due_date'], 'due_date' ) ?>
 		</td>
 	</tr>
 <?php } ?>
-<?php if( $t_show_platform || $t_show_os || $t_show_os_build ) { ?>
+<?php if( $t_show['platform'] || $t_show['os'] || $t_show['os_build'] ) { ?>
 	<tr>
 		<th class="category">
-			<?php if( $t_has_profiles ) { ?>
+			<?php if( $t_show['profile_select'] ) { ?>
 			<label for="profile_id"><?php echo lang_get( 'select_profile' ); ?></label>
 			<?php }?>
 		</th>
 		<td>
-			<?php if( $t_has_profiles ) { ?>
+			<?php if( $t_show['profile_select'] ) { ?>
 				<!--suppress HtmlFormInputWithoutLabel -->
 				<select <?php echo helper_get_tab_index() ?> id="profile_id" name="profile_id" class="input-sm">
-					<?php print_profile_option_list( auth_get_current_user_id(), $f_profile_id ) ?>
+					<option value=""><?php echo lang_get( 'select_option' ) ?></option>
+					<?php print_option_list( $t_configs['profiles'], $t_defaults['profile_id'] ) ?>
 				</select>
 			<?php } ?>
 			<?php collapse_open( 'profile' ); ?>
@@ -407,14 +318,14 @@ if( $t_show_attachments ) {
 						<label for="platform"><?php echo lang_get( 'platform' ) ?></label>
 					</th>
 					<td>
-						<?php if( config_get( 'allow_freetext_in_profile_fields' ) == OFF ) { ?>
+						<?php if( !$t_configs['profile_freetext'] ) { ?>
 						<select id="platform" name="platform" class="input-sm">
 							<option value=""></option>
-							<?php print_platform_option_list( $f_platform ); ?>
+							<?php print_option_list( $t_configs['platform'], $t_defaults['platform'], 'name' ); ?>
 						</select>
 						<?php
 							} else {
-								echo '<input type="text" id="platform" name="platform" class="typeahead input-sm" autocomplete = "off" size="32" maxlength="32" tabindex="' . helper_get_tab_index_value() . '" value="' . string_attribute( $f_platform ) . '" />';
+								echo '<input type="text" id="platform" name="platform" class="typeahead input-sm" autocomplete = "off" size="32" maxlength="32" tabindex="' . helper_get_tab_index_value() . '" value="' . string_attribute( $t_defaults['platform'] ) . '" />';
 							}
 						?>
 					</td>
@@ -424,14 +335,14 @@ if( $t_show_attachments ) {
 						<label for="os"><?php echo lang_get( 'os' ) ?></label>
 					</th>
 					<td>
-						<?php if( config_get( 'allow_freetext_in_profile_fields' ) == OFF ) { ?>
+						<?php if( !$t_configs['profile_freetext'] ) { ?>
 						<select id="os" name="os" class="input-sm">
 							<option value=""></option>
-							<?php print_os_option_list( $f_os ); ?>
+							<?php print_option_list( $t_configs['os'], $t_defaults['os'], 'name' ); ?>
 						</select>
 						<?php
 							} else {
-								echo '<input type="text" id="os" name="os" class="typeahead input-sm" autocomplete = "off" size="32" maxlength="32" tabindex="' . helper_get_tab_index_value() . '" value="' . string_attribute( $f_os ) . '" />';
+								echo '<input type="text" id="os" name="os" class="typeahead input-sm" autocomplete = "off" size="32" maxlength="32" tabindex="' . helper_get_tab_index_value() . '" value="' . string_attribute( $t_defaults['os'] ) . '" />';
 							}
 						?>
 					</td>
@@ -442,15 +353,15 @@ if( $t_show_attachments ) {
 					</th>
 					<td>
 						<?php
-							if( config_get( 'allow_freetext_in_profile_fields' ) == OFF ) {
+							if( !$t_configs['profile_freetext'] ) {
 						?>
 						<select id="os_build" name="os_build" class="input-sm">
 							<option value=""></option>
-								<?php print_os_build_option_list( $f_os_build ); ?>
+								<?php print_option_list( $t_configs['os_build'], $t_defaults['os_build'], 'name' ); ?>
 							</select>
 						<?php
 							} else {
-								echo '<input type="text" id="os_build" name="os_build" class="typeahead input-sm" autocomplete = "off" size="16" maxlength="16" tabindex="' . helper_get_tab_index_value() . '" value="' . string_attribute( $f_os_build ) . '" />';
+								echo '<input type="text" id="os_build" name="os_build" class="typeahead input-sm" autocomplete = "off" size="16" maxlength="16" tabindex="' . helper_get_tab_index_value() . '" value="' . string_attribute( $t_defaults['os_build'] ) . '" />';
 							}
 						?>
 					</td>
@@ -463,12 +374,7 @@ if( $t_show_attachments ) {
 	</tr>
 <?php } ?>
 <?php
-	if( $t_show_product_version ) {
-		$t_product_version_released_mask = VERSION_RELEASED;
-
-		if( access_has_project_level( config_get( 'report_issues_for_unreleased_versions_threshold' ) ) ) {
-			$t_product_version_released_mask = VERSION_ALL;
-		}
+	if( $t_show['product_version'] ) {
 ?>
 	<tr>
 		<th class="category">
@@ -476,25 +382,26 @@ if( $t_show_attachments ) {
 		</th>
 		<td>
 			<select <?php echo helper_get_tab_index() ?> id="product_version" name="product_version" class="input-sm">
-				<?php print_version_option_list( $f_product_version, $t_project_id, $t_product_version_released_mask ) ?>
+				<option value="">&nbsp;</option>
+				<?php print_option_list( $t_configs['product_version'], $t_defaults['product_version'], 'name' ) ?>
 			</select>
 		</td>
 	</tr>
 <?php
 	}
 ?>
-<?php if( $t_show_product_build ) { ?>
+<?php if( $t_show['product_build'] ) { ?>
 	<tr>
 		<th class="category">
 			<label for="build"><?php echo lang_get( 'product_build' ) ?></label>
 		</th>
 		<td>
-			<input <?php echo helper_get_tab_index() ?> type="text" id="build" name="build" size="32" maxlength="32" value="<?php echo string_attribute( $f_build ) ?>" />
+			<input <?php echo helper_get_tab_index() ?> type="text" id="build" name="build" size="32" maxlength="32" value="<?php echo string_attribute( $t_defaults['build'] ) ?>" />
 		</td>
 	</tr>
 <?php } ?>
 
-<?php if( $t_show_handler ) { ?>
+<?php if( $t_show['handler'] ) { ?>
 	<tr>
 		<th class="category">
 			<label for="handler_id"><?php echo lang_get( 'assign_to' ) ?></label>
@@ -502,51 +409,39 @@ if( $t_show_attachments ) {
 		<td>
 			<select <?php echo helper_get_tab_index() ?> id="handler_id" name="handler_id" class="input-sm">
 				<option value="0" selected="selected">&nbsp;</option>
-				<?php print_assign_to_option_list( $f_handler_id ) ?>
+				<?php print_option_list( $t_configs['handler'], $t_defaults['handler_id'] ) ?>
 			</select>
 		</td>
 	</tr>
 <?php } ?>
 
-<?php if( $t_show_monitors ) { ?>
+<?php if( $t_show['monitors'] ) { ?>
 	<tr>
 		<th class="category">
 			<label for="monitors"><?php echo lang_get( 'monitored_by' ) ?></label>
 		</th>
 		<td>
 			<select <?php echo helper_get_tab_index() ?> id="monitors" name="monitors[]" class="input-sm" multiple>
-				<?php print_user_option_list( NO_USER, $t_project_id, config_get( 'monitor_bug_threshold' ) ) ?>
+				<?php print_option_list( $t_configs['monitors'], NO_USER ) ?>
 			</select>
 		</td>
 	</tr>
 <?php } ?>
 
-<?php if( $t_show_status ) { ?>
+<?php if( $t_show['status'] ) { ?>
 	<tr>
 		<th class="category">
 			<label for="status"><?php echo lang_get( 'status' ) ?></label>
 		</th>
 		<td>
 			<select id="status" <?php echo helper_get_tab_index() ?> name="status" class="input-sm">
-			<?php
-			$t_resolution_options = get_status_option_list(
-				access_get_project_level( $t_project_id ),
-				config_get( 'bug_submit_status' ),
-				true,
-				ON == config_get( 'allow_reporter_close' ),
-				$t_project_id );
-			foreach ( $t_resolution_options as $t_key => $t_value ) {
-			?>
-				<option value="<?php echo $t_key ?>" <?php check_selected( $t_key, config_get( 'bug_submit_status' ) ); ?> >
-					<?php echo $t_value ?>
-				</option>
-			<?php } ?>
+			<?php print_option_list( $t_configs['status'], $t_defaults['status'] ) ?>
 			</select>
 		</td>
 	</tr>
 <?php } ?>
 
-<?php if( $t_show_resolution ) { ?>
+<?php if( $t_show['resolution'] ) { ?>
 	<tr>
 		<th class="category">
 			<label for="resolution"><?php echo lang_get( 'resolution' ) ?></label>
@@ -554,7 +449,7 @@ if( $t_show_attachments ) {
 		<td>
 			<select id="resolution" <?php echo helper_get_tab_index() ?> name="resolution" class="input-sm">
 				<?php
-				print_enum_string_option_list( 'resolution', config_get( 'default_bug_resolution' ) );
+				print_option_list( $t_configs['resolution'], $t_defaults['resolution'] );
 				?>
 			</select>
 		</td>
@@ -562,14 +457,15 @@ if( $t_show_attachments ) {
 <?php } ?>
 
 <?php # Target Version (if permissions allow)
-	if( $t_show_target_version ) { ?>
+	if( $t_show['target_version'] ) { ?>
 	<tr>
 		<th class="category">
 			<label for="target_version"><?php echo lang_get( 'target_version' ) ?></label>
 		</th>
 		<td>
 			<select <?php echo helper_get_tab_index() ?> id="target_version" name="target_version" class="input-sm">
-				<?php print_version_option_list( $f_target_version, null, VERSION_FUTURE ) ?>
+				<option value="">&nbsp;</option>
+				<?php print_option_list( $t_configs['target_version'], $t_defaults['target_version'], 'name' ) ?>
 			</select>
 		</td>
 	</tr>
@@ -581,7 +477,7 @@ if( $t_show_attachments ) {
 			<label for="summary"><?php print_documentation_link( 'summary' ) ?></label>
 		</th>
 		<td>
-			<input <?php echo helper_get_tab_index() ?> type="text" id="summary" name="summary" size="105" maxlength="128" value="<?php echo string_attribute( $f_summary ) ?>" required />
+			<input <?php echo helper_get_tab_index() ?> type="text" id="summary" name="summary" size="105" maxlength="128" value="<?php echo string_attribute( $t_defaults['summary'] ) ?>" required />
 		</td>
 	</tr>
 	<tr>
@@ -594,14 +490,14 @@ if( $t_show_attachments ) {
 			<textarea id="description" name="description" required
 					  class="form-control" <?php echo helper_get_tab_index() ?>
 					  cols="80" rows="10"
-					  maxlength="<?php echo $t_max_length ?>"
+					  maxlength="<?php echo $t_configs['max_textarea_length'] ?>"
 			>
-<?php echo string_textarea( $f_description ) ?>
+<?php echo string_textarea( $t_defaults['description'] ) ?>
 </textarea>
 		</td>
 	</tr>
 
-<?php if( $t_show_steps_to_reproduce ) { ?>
+<?php if( $t_show['steps_to_reproduce'] ) { ?>
 		<tr>
 			<th class="category">
 				<label for="steps_to_reproduce"><?php print_documentation_link( 'steps_to_reproduce' ) ?></label>
@@ -611,15 +507,15 @@ if( $t_show_attachments ) {
 				<textarea id="steps_to_reproduce" name="steps_to_reproduce"
 						  class="form-control" <?php echo helper_get_tab_index() ?>
 						  cols="80" rows="10"
-						  maxlength="<?php echo $t_max_length ?>"
+						  maxlength="<?php echo $t_configs['max_textarea_length'] ?>"
 				>
-<?php echo string_textarea( $f_steps_to_reproduce ) ?>
+<?php echo string_textarea( $t_defaults['steps_to_reproduce'] ) ?>
 </textarea>
 			</td>
 		</tr>
 <?php } ?>
 
-<?php if( $t_show_additional_info ) { ?>
+<?php if( $t_show['additional_info'] ) { ?>
 	<tr>
 		<th class="category">
 			<label for="additional_info"><?php print_documentation_link( 'additional_information' ) ?></label>
@@ -629,53 +525,26 @@ if( $t_show_attachments ) {
 			<textarea id="additional_info" name="additional_info"
 					  class="form-control" <?php echo helper_get_tab_index() ?>
 					  cols="80" rows="10"
-					  maxlength="<?php echo $t_max_length ?>"
+					  maxlength="<?php echo $t_configs['max_textarea_length'] ?>"
 			>
-<?php echo string_textarea( $f_additional_info ) ?>
+<?php echo string_textarea( $t_defaults['additional_info'] ) ?>
 </textarea>
 		</td>
 	</tr>
 <?php } ?>
-<?php if( $t_show_tags ) { ?>
+<?php if( $t_show['tags'] ) { ?>
 	<tr>
 		<th class="category">
 			<label for="tag_string"><?php echo lang_get( 'tag_attach_long' ) ?></label>
 		</th>
 		<td>
-			<?php
-				if( $f_master_bug_id > 0 ) {
-					# pre-fill tag string when cloning from master bug
-					$t_tags = [];
-					foreach( tag_bug_get_attached( $f_master_bug_id ) as $t_tag ) {
-						$t_tags[] = $t_tag["name"];
-					}
-					$t_tag_string = implode(
-						config_get( 'tag_separator' ), $t_tags
-					);
-					print_tag_input( 0, $t_tag_string );
-				} else {
-					# otherwise show just the default empty string
-					print_tag_input();
-				}
-			?>
+			<?php print_tag_input( 0, $t_defaults['tag_string'] ) ?>
 		</td>
 	</tr>
 <?php
 	}
 
-	$t_custom_fields_found = false;
-	$t_related_custom_field_ids = custom_field_get_linked_ids( $t_project_id );
-
-	foreach( $t_related_custom_field_ids as $t_id ) {
-		$t_def = custom_field_get_definition( $t_id );
-		if( ( $t_def['display_report'] || $t_def['require_report']) && custom_field_has_write_access_to_project( $t_id, $t_project_id ) ) {
-			$t_custom_fields_found = true;
-
-			if( $t_def['type'] != CUSTOM_FIELD_TYPE_RADIO && $t_def['type'] != CUSTOM_FIELD_TYPE_CHECKBOX ) {
-				$t_label_for = 'for="custom_field_' . string_attribute( $t_def['id'] ) . '" ';
-			} else {
-				$t_label_for = '';
-			}
+	foreach( $t_configs['custom_fields'] as $t_def ) {
 ?>
 	<tr>
 		<th class="category">
@@ -691,19 +560,17 @@ if( $t_show_attachments ) {
 		</td>
 	</tr>
 <?php
-		}
-	} # foreach( $t_related_custom_field_ids as $t_id )
+	} # foreach( $t_configs['custom_fields'] as $t_def )
 ?>
 <?php
 	# File Upload (if enabled)
-	if( $t_show_attachments ) {
-		$t_file_upload_max_num = max( 1, config_get( 'file_upload_max_num' ) );
+	if( $t_show['attachments'] ) {
 ?>
 	<tr>
 		<th class="category">
-			<label for="ufile[]"><?php echo lang_get( $t_file_upload_max_num == 1 ? 'upload_file' : 'upload_files' ) ?></label>
+			<label for="ufile[]"><?php echo lang_get( $t_configs['attach_max_file_count'] == 1 ? 'upload_file' : 'upload_files' ) ?></label>
 			<br />
-			<?php print_max_filesize( file_get_max_file_size() ) ?>
+			<?php print_max_filesize( $t_configs['attach_max_file_size'] ) ?>
 		</th>
 		<td>
 			<?php dropzone_print() ?>
@@ -713,7 +580,7 @@ if( $t_show_attachments ) {
 <?php
 	}
 
-	if( $t_show_view_state ) {
+	if( $t_show['view_state'] ) {
 ?>
 	<tr>
 		<th class="category">
@@ -721,12 +588,12 @@ if( $t_show_attachments ) {
 		</th>
 		<td>
 			<label>
-				<input <?php echo helper_get_tab_index() ?> type="radio" class="ace" name="view_state" value="<?php echo VS_PUBLIC ?>" <?php check_checked( $f_view_state, VS_PUBLIC ) ?> />
+				<input <?php echo helper_get_tab_index() ?> type="radio" class="ace" name="view_state" value="<?php echo VS_PUBLIC ?>" <?php check_checked( $t_defaults['view_state'], VS_PUBLIC ) ?> />
 				<span class="lbl padding-6"><?php echo lang_get( 'public' ) ?></span>
 			</label>
 			&#160;&#160;&#160;&#160;
 			<label>
-				<input <?php echo helper_get_tab_index() ?> type="radio" class="ace" name="view_state" value="<?php echo VS_PRIVATE ?>" <?php check_checked( $f_view_state, VS_PRIVATE ) ?> />
+				<input <?php echo helper_get_tab_index() ?> type="radio" class="ace" name="view_state" value="<?php echo VS_PRIVATE ?>" <?php check_checked( $t_defaults['view_state'], VS_PRIVATE ) ?> />
 				<span class="lbl padding-6"><?php echo lang_get( 'private' ) ?></span>
 			</label>
 		</td>
@@ -742,7 +609,9 @@ if( $t_show_attachments ) {
 			<?php echo lang_get( 'relationship_with_parent' ) ?>
 		</th>
 		<td>
-			<?php print_relationship_list_box( config_get( 'default_bug_relationship_clone' ), "rel_type", false, true ) ?>
+			<select class="input-sm" name="rel_type">
+				<?php print_option_list( $t_configs['relationship_types'], $t_defaults['relationship_type'] ) ?>
+			</select>
 			<?php echo '<strong>' . lang_get( 'bug' ) . ' ' . bug_format_id( $f_master_bug_id ) . '</strong>' ?>
 		</td>
 	</tr>
