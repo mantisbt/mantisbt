@@ -53,6 +53,7 @@ require_api( 'profile_api.php' );
 require_api( 'project_api.php' );
 require_api( 'relationship_api.php' );
 require_api( 'string_api.php' );
+require_api( 'tag_api.php' );
 require_api( 'user_api.php' );
 require_api( 'version_api.php' );
 
@@ -515,6 +516,27 @@ function prepare_profile_field_list( $p_field, $p_user_id = null ): array {
 	}
 
 	return $t_values;
+}
+
+/**
+ * Prepares the list of tags that can be selected.
+ *
+ * @param int $p_bug_id The issue whose tags are left out, or 0 to list all.
+ *
+ * @return array The tags, each with id, name, which is also the label, and
+ *               description.
+ */
+function prepare_tag_list( $p_bug_id = 0 ): array {
+	$t_tags = array();
+	foreach( tag_get_candidates_for_bug( $p_bug_id ) as $t_row ) {
+		$t_tags[] = array(
+			'id' => (int)$t_row['id'],
+			'name' => $t_row['name'],
+			'description' => $t_row['description'],
+		);
+	}
+
+	return $t_tags;
 }
 
 /**

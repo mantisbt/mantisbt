@@ -810,6 +810,46 @@ class PrepareTest extends MantisCoreBase {
 	}
 
 	/**
+	 * Tests prepare_tag_list() lists the tags by name, without the ones of
+	 * the issue if specified.
+	 */
+	public function testPrepareTagList() {
+		self::login();
+		$t_suffix = rand( 1, 1000000 );
+		$t_second = array( 'name' => 'tag-b-' . $t_suffix, 'description' => 'second <tag>' );
+		$t_first = array( 'name' => 'tag-a-' . $t_suffix, 'description' => '' );
+		$t_issue = new \BugData();
+		$t_issue->project_id = 1;
+		$t_issue->category_id = 1;
+		$t_issue->summary = 'PrepareTest tags';
+		$t_issue->description = 'PrepareTest tags';
+		$t_issue_id = $t_issue->create();
+
+		try {
+			$t_second = array( 'id' => (int)tag_create( $t_second['name'], null, $t_second['description'] ) ) + $t_second;
+			$t_first = array( 'id' => (int)tag_create( $t_first['name'], null, $t_first['description'] ) ) + $t_first;
+			tag_bug_attach( $t_first['id'], $t_issue_id );
+
+			$t_is_ours = function( $p_tag ) use ( $t_first, $t_second ) {
+				return in_array( $p_tag['id'], array( $t_first['id'], $t_second['id'] ), true );
+			};
+			$this->assertSame(
+				array( $t_first, $t_second ),
+				array_values( array_filter( prepare_tag_list(), $t_is_ours ) ) );
+			$this->assertSame(
+				array( $t_second ),
+				array_values( array_filter( prepare_tag_list( $t_issue_id ), $t_is_ours ) ) );
+		} finally {
+			bug_delete( $t_issue_id );
+			foreach( array( $t_first, $t_second ) as $t_tag ) {
+				if( isset( $t_tag['id'] ) ) {
+					tag_delete( $t_tag['id'] );
+				}
+			}
+		}
+	}
+
+	/**
 	 * Tests prepare_relationship_type_list() lists the relationship types
 	 * with the any and none entries only on request.
 	 */

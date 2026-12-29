@@ -412,12 +412,10 @@ function print_tagging_errors_table( $p_tags_failed ) {
  * @return void
  */
 function print_tag_option_list( $p_bug_id = 0 ) {
-	$t_rows = tag_get_candidates_for_bug( $p_bug_id );
-
 	echo '<option value="0">', string_html_specialchars( lang_get( 'tag_existing' ) ), '</option>';
-	foreach ( $t_rows as $t_row ) {
-		echo '<option value="', $t_row['id'], '" title="', string_attribute( $t_row['description'] );
-		echo '">', string_attribute( $t_row['name'] ), '</option>';
+	foreach( prepare_tag_list( $p_bug_id ) as $t_tag ) {
+		echo '<option value="', $t_tag['id'], '" title="', string_attribute( $t_tag['description'] );
+		echo '">', string_attribute( $t_tag['name'] ), '</option>';
 	}
 }
 
