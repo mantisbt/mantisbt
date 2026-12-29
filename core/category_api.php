@@ -758,7 +758,7 @@ function category_get_name( $p_category_id ) {
  * @param int    $p_project_id     A project identifier.
  * @param bool   $p_trigger_errors Whether to trigger error on failure.
  *
- * @return bool
+ * @return int|false
  * @throws ClientException
  * @access public
  */
@@ -780,7 +780,7 @@ function category_get_id_by_name( $p_category_name, $p_project_id, $p_trigger_er
 		}
 	}
 
-	return $t_id;
+	return (int)$t_id;
 }
 
 /**

@@ -400,7 +400,7 @@ final class TokensApiTest extends MantisCoreBase {
 		$this->assertNull( token_get( TOKEN_COLLAPSE, self::KNOWN_OWNER ), 'The token must not exist.' );
 
 		$t_id = token_create( TOKEN_COLLAPSE, 'created', TOKEN_EXPIRY, self::KNOWN_OWNER );
-		$this->assertIsNumeric( $t_id, 'The token must be created.' );
+		$this->assertIsInt( $t_id, 'The created token ID must be an integer.' );
 
 		$t_token = token_get( TOKEN_COLLAPSE, self::KNOWN_OWNER );
 		$this->assertArrayHasKey( 'id', $t_token, 'The created token must exist.' );
@@ -419,6 +419,7 @@ final class TokensApiTest extends MantisCoreBase {
 		# Update old
 		$t_expiry = db_now() + TOKEN_EXPIRY_LAST_VISITED;
 		$t_id = token_set( $this->tokens[0][self::ROW_TYPE], 'set', TOKEN_EXPIRY_LAST_VISITED, $this->tokens[0][self::ROW_OWNER] );
+		$this->assertIsInt( $t_id, 'The existing token ID must be an integer.' );
 		$this->assertEquals( $t_id, $this->tokens[0][self::ROW_ID], 'The updated token must exist.' );
 
 		# Ensure updated
@@ -438,7 +439,7 @@ final class TokensApiTest extends MantisCoreBase {
 
 		# Create new
 		$t_id = token_set( TOKEN_COLLAPSE, 'set', TOKEN_EXPIRY, self::KNOWN_OWNER );
-		$this->assertIsNumeric( $t_id, 'The token must be created.' );
+		$this->assertIsInt( $t_id, 'The created token ID must be an integer.' );
 
 		# Ensure Created
 		$t_token = token_get( TOKEN_COLLAPSE, self::KNOWN_OWNER );
