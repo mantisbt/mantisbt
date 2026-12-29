@@ -945,37 +945,6 @@ function get_status_option_list( $p_user_auth = 0, $p_current_value = 0, $p_show
 }
 
 /**
- * print the status option list for the bug_update pages
- * @param string  $p_select_label  The id/name html attribute of the select box.
- * @param integer $p_current_value The current value.
- * @param boolean $p_allow_close   Whether to allow close.
- * @param integer $p_project_id    A project identifier.
- * @return void
- */
-function print_status_option_list( $p_select_label, $p_current_value = 0, $p_allow_close = false, $p_project_id = ALL_PROJECTS ) {
-	$t_current_auth = access_get_project_level( $p_project_id );
-
-	$t_enum_list = get_status_option_list( $t_current_auth, $p_current_value, true, $p_allow_close, $p_project_id );
-
-	if( count( $t_enum_list ) > 1 ) {
-		# resort the list into ascending order
-		ksort( $t_enum_list );
-		reset( $t_enum_list );
-		echo '<select class="input-sm" ' . helper_get_tab_index() . ' id="' . $p_select_label . '" name="' . $p_select_label . '">';
-		foreach( $t_enum_list as $t_key => $t_val ) {
-			echo '<option value="' . $t_key . '"';
-			check_selected( $t_key, $p_current_value );
-			echo '>' . string_html_specialchars( $t_val ) . '</option>';
-		}
-		echo '</select>';
-	} else if( count( $t_enum_list ) == 1 ) {
-		echo array_pop( $t_enum_list );
-	} else {
-		echo MantisEnum::getLabel( lang_get( 'status_enum_string' ), $p_current_value );
-	}
-}
-
-/**
  * prints the list of a project's users
  * if no project is specified uses the current project
  * @param integer $p_project_id A project identifier.
