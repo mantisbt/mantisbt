@@ -25,6 +25,7 @@
 
 namespace Mantis\tests\rest;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use Psr\Http\Message\ResponseInterface;
 
 require_once 'RestBase.php';
@@ -43,6 +44,31 @@ class RestIssueNotesTest extends RestBase
 	 * @var int $issueId;
 	 */
 	private int $issueId;
+
+	/**
+	 * Verifies that adding a note without a view state uses the note default.
+	 *
+	 * @param int $p_issue_default Default issue view state.
+	 * @param int $p_note_default Default note view state.
+	 * @return void
+	 */
+	#[TestWith( array( VS_PUBLIC, VS_PRIVATE ) )]
+	#[TestWith( array( VS_PRIVATE, VS_PUBLIC ) )]
+	public function testAddNoteUsesNoteViewStateDefault( int $p_issue_default, int $p_note_default ): void {
+		$t_old_issue_default = $this->setConfig( 'default_bug_view_status', $p_issue_default );
+		$t_old_note_default = $this->setConfig( 'default_bugnote_view_status', $p_note_default );
+		try {
+			$this->createTestIssue();
+			$t_response = $this->addNote( $this->generateNoteData( 'Note using the default view state' ) );
+			$t_result = $this->getJson( $t_response, HTTP_STATUS_CREATED );
+
+			$this->assertSame( $p_issue_default, $t_result->issue->view_state->id );
+			$this->assertSame( $p_note_default, $t_result->note->view_state->id );
+		} finally {
+			$this->restoreConfig( 'default_bugnote_view_status', $t_old_note_default );
+			$this->restoreConfig( 'default_bug_view_status', $t_old_issue_default );
+		}
+	}
 
 	/**
 	 * Test for adding plain, public notes via POST /issue/{id}/notes
