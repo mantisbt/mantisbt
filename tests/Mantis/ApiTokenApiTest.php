@@ -130,4 +130,27 @@ class ApiTokenApiTest extends MantisCoreBase {
 			api_token_get_user( api_token_parse_credentials( 'Bearer ' . $t_token ) )
 		);
 	}
+
+	/**
+	 * API token creation and authentication return integer database IDs.
+	 *
+	 * @return void
+	 */
+	public function testApiTokenIdsAreIntegers(): void {
+		self::dbConnect();
+		self::login();
+
+		$t_user_id = auth_get_current_user_id();
+		$t_token = api_token_create( 'ApiTokenApiTest-' . uniqid( '', true ), $t_user_id, true );
+
+		try {
+			$this->assertIsInt( $t_token['id'] );
+
+			$t_resolved_user_id = api_token_get_user( $t_token['token'] );
+			$this->assertIsInt( $t_resolved_user_id );
+			$this->assertSame( $t_user_id, $t_resolved_user_id );
+		} finally {
+			api_token_revoke( $t_token['id'], $t_user_id );
+		}
+	}
 }

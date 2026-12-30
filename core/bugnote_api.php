@@ -553,7 +553,7 @@ function bugnote_get_latest_id( $p_bug_id ) {
  * @param int $p_user_bugnote_limit Number of bugnotes to display to user.
  * @param int $p_user_id            A user identifier.
  *
- * @return BugnoteData[] Bugnotes with raw values from the database
+ * @return BugnoteData[] Bugnotes with normalized numeric fields
  * @throws ClientException
  *
  * @access public
@@ -663,7 +663,7 @@ function bugnote_get_all_visible_as_string( $p_bug_id, $p_user_bugnote_order, $p
 function bugnote_row_to_object( array $p_row ) {
 	$t_bugnote = new BugnoteData;
 
-	$t_bugnote->id = $p_row['id'];
+	$t_bugnote->id = (int)$p_row['id'];
 	$t_bugnote->bug_id = (int)$p_row['bug_id'];
 	$t_bugnote->bugnote_text_id = (int)$p_row['bugnote_text_id'];
 	$t_bugnote->note = (string)$p_row['note'];

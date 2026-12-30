@@ -52,7 +52,7 @@ function bug_revision_add( $p_bug_id, $p_user_id, $p_type, $p_value, $p_bugnote_
 	if( !is_null( $t_last ) &&
 		$p_value == $t_last['value'] ) {
 
-		return $t_last['id'];
+		return (int)$t_last['id'];
 	}
 
 	if( $p_timestamp === null ) {
@@ -342,4 +342,3 @@ function bug_revision_like( $p_rev_id ) {
 
 	return $t_revisions;
 }
-

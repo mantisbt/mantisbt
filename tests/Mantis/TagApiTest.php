@@ -93,4 +93,35 @@ class TagApiTest extends MantisCoreBase {
 		$this->assertFalse( tag_get( $t_tag_id ) );
 		$this->assertGreaterThan( $t_after_delete_queries, db_count_queries(), 'Tag delete should invalidate the cached tag row.' );
 	}
+
+	/**
+	 * Verify that tag bug lists contain integer bug IDs.
+	 *
+	 * @return void
+	 */
+	public function testTagGetBugsAttachedReturnsIntegerIds(): void {
+		$t_bug = new \BugData();
+		$t_bug->project_id = 1;
+		$t_bug->reporter_id = auth_get_current_user_id();
+		$t_bug->summary = __CLASS__ . ': attached tag test ' . uniqid( '', true );
+		$t_bug->description = 'Test tag bug ID type.';
+		$t_bug->category_id = 1;
+		$t_bug_id = $t_bug->create();
+
+		try {
+			$t_tag_id = tag_create(
+				'TagApiTest-attached-' . uniqid( '', true ),
+				auth_get_current_user_id(),
+				'Created by TagApiTest'
+			);
+			$this->tagIdsToDelete[] = $t_tag_id;
+
+			tag_bug_attach( $t_tag_id, $t_bug_id );
+			$t_attached_bug_ids = tag_get_bugs_attached( $t_tag_id );
+			$this->assertSame( [ $t_bug_id ], $t_attached_bug_ids );
+			$this->assertIsInt( $t_attached_bug_ids[0] );
+		} finally {
+			bug_delete( $t_bug_id );
+		}
+	}
 }

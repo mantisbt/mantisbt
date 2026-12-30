@@ -78,12 +78,17 @@ class ProjectApiTest extends MantisCoreBase {
 		$this->assertGreaterThan( $t_before_queries, db_count_queries(), 'Initial project list should hit the database.' );
 		$this->assertIsArray( $t_cached_projects );
 
+		$t_project_name = 'ProjectApiTest-' . uniqid( '', true );
 		$t_project_id = project_create(
-			'ProjectApiTest-' . uniqid( '', true ),
+			$t_project_name,
 			'Created by ProjectApiTest',
 			30
 		);
 		$this->projectIdsToDelete[] = $t_project_id;
+		$this->assertIsInt( $t_project_id );
+		$this->assertSame( $t_project_id, project_get_id_by_name( $t_project_name, false ) );
+		$this->assertNull( project_get_id_by_name( 'Missing-' . uniqid( '', true ), false ) );
+		$this->assertSame( ALL_PROJECTS, project_get_id_by_name( 'Missing-' . uniqid( '', true ) ) );
 
 		$t_after_create_queries = db_count_queries();
 		$t_projects = project_get_all_rows();

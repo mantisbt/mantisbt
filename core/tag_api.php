@@ -923,7 +923,7 @@ function tag_bug_get_attached( $p_bug_id ) {
  *
  * @param int $p_tag_id The tag ID to check.
  *
- * @return array Array of bug ID's.
+ * @return int[] Array of bug IDs.
  */
 function tag_get_bugs_attached( $p_tag_id ) {
 	db_param_push();
@@ -932,7 +932,7 @@ function tag_get_bugs_attached( $p_tag_id ) {
 
 	$t_bugs = array();
 	while( $t_row = db_fetch_array( $t_result ) ) {
-		$t_bugs[] = $t_row['bug_id'];
+		$t_bugs[] = (int)$t_row['bug_id'];
 	}
 
 	return $t_bugs;

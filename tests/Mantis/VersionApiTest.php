@@ -79,6 +79,32 @@ class VersionApiTest extends MantisCoreBase {
 	}
 
 	/**
+	 * Verify that version_add() and version_get_id() return integer ids.
+	 *
+	 * Also verify that version_get_id() preserves its miss value.
+	 *
+	 * @return void
+	 */
+	public function testVersionGetIdAndVersionAddReturnIntegers(): void {
+		$t_project_id = project_create(
+			'VersionApiTest-id-' . uniqid( '', true ),
+			'Created by VersionApiTest',
+			30
+		);
+		$this->projectIdsToDelete[] = $t_project_id;
+
+		$t_version_name = 'VersionApiTest-' . uniqid( '', true );
+		$t_version_id = version_add( $t_project_id, $t_version_name );
+		$this->versionIdsToDelete[] = $t_version_id;
+		$this->assertIsInt( $t_version_id );
+
+		$t_found_version_id = version_get_id( $t_version_name, $t_project_id );
+		$this->assertIsInt( $t_found_version_id );
+		$this->assertSame( $t_version_id, $t_found_version_id );
+		$this->assertFalse( version_get_id( 'Missing-' . uniqid( '', true ), $t_project_id ) );
+	}
+
+	/**
 	 * Verify that version creation, updates, and deletion clear caches.
 	 *
 	 * @return void

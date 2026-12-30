@@ -2324,7 +2324,7 @@ function bug_monitor( $p_bug_id, $p_user_id ) {
  *
  * @param int $p_bug_id Bug identifier.
  *
- * @return array
+ * @return int[]
  */
 function bug_get_monitors( $p_bug_id ) {
 	if( ! access_has_bug_level( config_get( 'show_monitor_list_threshold' ), $p_bug_id ) ) {
@@ -2341,7 +2341,7 @@ function bug_get_monitors( $p_bug_id ) {
 
 	$t_users = array();
 	while( $t_row = db_fetch_array( $t_result ) ) {
-		$t_users[] = $t_row['user_id'];
+		$t_users[] = (int)$t_row['user_id'];
 	}
 
 	user_cache_array_rows( $t_users );

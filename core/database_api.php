@@ -500,7 +500,7 @@ function db_result( $p_result, $p_row_index = 0, $p_col_index = 0 ) {
  *
  * @param string $p_table A valid database table name.
  * @param string $p_field A valid field name (default 'id').
- * @return integer last successful insert id
+ * @return int|false Last successful insert ID, or false if unavailable.
  */
 function db_insert_id( $p_table, $p_field = 'id' ) {
 	global $g_db, $g_db_functional_type;
@@ -513,7 +513,8 @@ function db_insert_id( $p_table, $p_field = 'id' ) {
 				$t_query = 'SELECT currval(\'' . $p_table . '_' . $p_field . '_seq\')';
 				break;
 			default:
-				return $g_db->Insert_ID();
+				$t_insert_id = $g_db->Insert_ID();
+				return false === $t_insert_id ? false : (int)$t_insert_id;
 	}
 	$t_result = db_query( $t_query );
 	return (int)db_result( $t_result );

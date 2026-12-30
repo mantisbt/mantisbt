@@ -590,8 +590,8 @@ function project_update( $p_project_id, $p_name, $p_description, $p_status, $p_v
 /**
  * Get the id of the project with the specified name
  * @param string $p_project_name Project name to retrieve.
- * @param integer|boolean $p_default The default value or false if the default should not be applied.
- * @return null|integer
+ * @param int|bool $p_default The default value or false if the default should not be applied.
+ * @return int|bool|null
  */
 function project_get_id_by_name( $p_project_name, $p_default = ALL_PROJECTS ) {
 	$t_query = new DbQuery();
@@ -601,7 +601,7 @@ function project_get_id_by_name( $p_project_name, $p_default = ALL_PROJECTS ) {
 	);
 	$t_id = $t_query->value();
 	if( $t_id ) {
-		return $t_id;
+		return (int)$t_id;
 	} elseif( $p_default === false ) {
 		return null;
 	} else {

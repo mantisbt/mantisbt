@@ -212,7 +212,7 @@ function email_queue_delete( $p_email_id, $p_reason = '' ) {
 
 /**
  * Get array of email queue id's
- * @return array
+ * @return int[]
  */
 function email_queue_get_ids() {
 	$t_query = 'SELECT email_id FROM {email} ORDER BY email_id ASC';
@@ -220,7 +220,7 @@ function email_queue_get_ids() {
 
 	$t_ids = array();
 	while( ( $t_row = db_fetch_array( $t_result ) ) !== false ) {
-		$t_ids[] = $t_row['email_id'];
+		$t_ids[] = (int)$t_row['email_id'];
 	}
 
 	return $t_ids;

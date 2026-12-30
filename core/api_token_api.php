@@ -180,7 +180,7 @@ function api_token_parse_credentials( $p_credentials ) {
  * Get user information given an API token.
  *
  * @param string $p_token The plain token.
- * @return int|bool user id or false if no match found.
+ * @return int|false User ID, or false if no match is found.
  * @access public
  */
 function api_token_get_user( $p_token ) {
@@ -201,7 +201,7 @@ function api_token_get_user( $p_token ) {
 	$t_row = db_fetch_array( $t_result );
 	if( $t_row ) {
 		api_token_touch( $t_row['id'] );
-		return $t_row['user_id'];
+		return (int)$t_row['user_id'];
 	}
 
 	return false;

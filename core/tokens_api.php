@@ -166,7 +166,7 @@ function token_set( $p_type, $p_value, $p_expiry = TOKEN_EXPIRY, $p_user_id = nu
 	}
 
 	token_update( $t_token['id'], $p_value, $p_expiry );
-	return $t_token['id'];
+	return (int)$t_token['id'];
 }
 
 /**
