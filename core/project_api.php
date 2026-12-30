@@ -23,6 +23,7 @@
  * @copyright Copyright 2002  MantisBT Team - mantisbt-dev@lists.sourceforge.net
  * @link http://www.mantisbt.org
  *
+ * @uses access_api.php
  * @uses bug_api.php
  * @uses category_api.php
  * @uses config_api.php
@@ -40,6 +41,7 @@
  * @uses version_api.php
  */
 
+require_api( 'access_api.php' );
 require_api( 'bug_api.php' );
 require_api( 'category_api.php' );
 require_api( 'config_api.php' );
@@ -949,6 +951,7 @@ function project_add_users( $p_project_id, array $p_changes ) {
 				'new_value' => $t_changes[$t_id]
 			);
 			$t_update->execute( $t_params );
+			access_clear_cache();
 			unset( $t_changes[$t_id] );
 
 			# Trigger event for user access modification on project
@@ -964,6 +967,7 @@ function project_add_users( $p_project_id, array $p_changes ) {
 		foreach( $t_changes as $t_id => $t_value ) {
 			$t_insert->bind( 'params', array( $t_project_id, $t_id, $t_value ) );
 			$t_insert->execute();
+			access_clear_cache();
 
 			# Trigger event for user added on project
 			event_signal('EVENT_MANAGE_PROJECT_USER_CREATE', array('user_id' => $t_id, 'project_id' => $p_project_id));
@@ -1016,6 +1020,7 @@ function project_remove_users( $p_project_id, array $p_user_ids ) {
 		. ' AND ' . $t_query->sql_in( 'user_id', $t_user_ids );
 	$t_query->sql( $t_sql );
 	$t_query->execute();
+	access_clear_cache();
 
 	user_pref_clear_invalid_project_default( $p_project_id );
 }
@@ -1044,6 +1049,7 @@ function project_remove_all_users( $p_project_id, $p_access_level_limit = null )
 	}
 	$t_query->sql( $t_sql );
 	$t_query->execute();
+	access_clear_cache();
 }
 
 /**

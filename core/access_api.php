@@ -126,6 +126,21 @@ function access_denied() {
 }
 
 /**
+ * Clear the cached project specific access levels.
+ *
+ * Must be called after each change to the project user list.
+ *
+ * @return void
+ */
+function access_clear_cache() {
+	global $g_cache_access_matrix, $g_cache_access_matrix_project_ids, $g_cache_access_matrix_user_ids;
+
+	$g_cache_access_matrix = array();
+	$g_cache_access_matrix_project_ids = array();
+	$g_cache_access_matrix_user_ids = array();
+}
+
+/**
  * retrieves and returns access matrix for a project from cache or caching if required.
  *
  * @param int $p_project_id Project identifier.

@@ -771,6 +771,7 @@ function user_delete_project_specific_access_levels( $p_user_id ) {
 	db_param_push();
 	$t_query = 'DELETE FROM {project_user_list} WHERE user_id=' . db_param();
 	db_query( $t_query, array( (int)$p_user_id ) );
+	access_clear_cache();
 
 	user_clear_cache( $p_user_id );
 
