@@ -154,10 +154,7 @@ function rest_user_get( \Slim\Http\Request $p_request, \Slim\Http\Response $p_re
  * @noinspection PhpUnusedParameterInspection
  */
 function rest_user_create( \Slim\Http\Request $p_request, \Slim\Http\Response $p_response, array $p_args ) {
-	$t_payload = $p_request->getParsedBody();
-	if( !$t_payload ) {
-		return $p_response->withStatus( HTTP_STATUS_BAD_REQUEST, "Invalid request body or format");
-	}
+	$t_payload = rest_get_json_payload( $p_request );
 
 	$t_data = array( 'payload' => $t_payload );
 	$t_command = new UserCreateCommand( $t_data );
@@ -187,10 +184,7 @@ function rest_user_update( \Slim\Http\Request $p_request, \Slim\Http\Response $p
 		$t_query['user_id'] = (int)$t_user_id;
 	}
 
-	$t_payload = $p_request->getParsedBody();
-	if( !$t_payload ) {
-		return $p_response->withStatus( HTTP_STATUS_BAD_REQUEST, "Invalid request body or format");
-	}
+	$t_payload = rest_get_json_payload( $p_request );
 
 	$t_data = array(
 		'query' => $t_query,
@@ -248,11 +242,7 @@ function rest_user_create_token_for_current_user( \Slim\Http\Request $p_request,
  * @return \Slim\Http\Response The augmented response.
  */
 function execute_create_token_command( \Slim\Http\Request $p_request, \Slim\Http\Response $p_response, $p_user_id ) {
-	// if body is empty or {} it will fail, this is acceptable for this API.
-	$t_payload = $p_request->getParsedBody();
-	if( !$t_payload ) {
-		$t_payload = array();
-	}
+	$t_payload = rest_get_json_payload( $p_request, true );
 
 	$t_data = array(
 		'query' => array(

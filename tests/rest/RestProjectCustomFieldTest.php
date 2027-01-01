@@ -192,7 +192,7 @@ class RestProjectCustomFieldTest extends RestBase {
 		}
 
 		$t_endpoint = '/projects/' . $this->getProjectId() . '/fields/' . $this->field_id;
-		$t_response = $this->builder()->post( $t_endpoint, [] )->send();
+		$t_response = $this->builder()->post( $t_endpoint, [] )->rawBody( '{}' )->send();
 
 		$this->assertEquals( HTTP_STATUS_SUCCESS, $t_response->getStatusCode() );
 		custom_field_clear_cache( $this->field_id );

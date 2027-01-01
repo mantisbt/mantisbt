@@ -59,6 +59,11 @@ class RequestBuilder {
 	private $body;
 
 	/**
+	 * Whether to send the request body as raw content.
+	 */
+	private $body_is_raw;
+
+	/**
 	 * The request headers as associative array
 	 */
 	private $headers;
@@ -82,6 +87,7 @@ class RequestBuilder {
 		$this->method = 'GET';
 		$this->relative_path = '';
 		$this->body = '';
+		$this->body_is_raw = false;
 		$this->headers = array();
 
 		# Set Xdebug session cookie
@@ -157,6 +163,7 @@ class RequestBuilder {
 		}
 
 		$this->body = $p_body;
+		$this->body_is_raw = false;
 		return $this;
 	}
 
@@ -176,6 +183,7 @@ class RequestBuilder {
 		}
 
 		$this->body = $p_body;
+		$this->body_is_raw = false;
 		return $this;
 	}
 
@@ -195,6 +203,7 @@ class RequestBuilder {
 		}
 
 		$this->body = $p_body;
+		$this->body_is_raw = false;
 		return $this;
 	}
 
@@ -230,6 +239,25 @@ class RequestBuilder {
 	}
 
 	/**
+	 * Set the request body as raw content.
+	 *
+	 * @param string      $p_body The raw request body.
+	 * @param string|null $p_content_type The content type, or null to omit it.
+	 *
+	 * @return RequestBuilder
+	 */
+	public function rawBody( $p_body, $p_content_type = 'application/json' ) {
+		$this->body = $p_body;
+		$this->body_is_raw = true;
+		if( $p_content_type !== null ) {
+			$this->headers['Content-Type'] = $p_content_type;
+		} else {
+			unset( $this->headers['Content-Type'] );
+		}
+		return $this;
+	}
+
+	/**
 	 * Send the request
 	 *
 	 * @return ResponseInterface The response
@@ -254,7 +282,9 @@ class RequestBuilder {
 			'headers' => $t_headers
 		);
 
-		if( !empty( $this->body ) ) {
+		if( $this->body_is_raw ) {
+			$t_options['body'] = $this->body;
+		} elseif( !empty( $this->body ) ) {
 			$t_options['json'] = $this->body;
 		}
 
