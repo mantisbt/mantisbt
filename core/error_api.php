@@ -95,9 +95,11 @@ $g_exception = null;
 /**
  * Unhandled exception handler.
  *
- * @param MantisException|Throwable $p_exception The exception to handle.
+ * @param Throwable $p_exception The exception to handle.
  *
  * @return void
+ *
+ * @noinspection PhpDocMissingThrowsInspection
  */
 function error_exception_handler( Throwable $p_exception ) {
 	# @TODO The $g_exception global should no longer be needed. It remains here
@@ -117,14 +119,17 @@ function error_exception_handler( Throwable $p_exception ) {
 		exit( $t_error );
 	}
 
-	# trigger a generic error
-	$t_error_description = $p_exception->getMessage();
-	error_log( $t_error_description . "\n" . error_stack_trace_as_string() );
+	# Internal application error for all other types of exceptions (e.g. PHP errors)
+	error_log( $p_exception->getMessage() . "\n" . error_stack_trace_as_string() );
 
-	# If show detailed errors is OFF hide PHP exceptions since they sometimes
-	# include file path.
+	# If $g_show_detailed_errors is OFF, hide PHP exceptions since they
+	# sometimes include file path.
 	if( OFF == config_get_global( 'show_detailed_errors' ) ) {
-		$t_error_description = '';
+		$t_object = new ReflectionObject( $p_exception );
+		/** @noinspection PhpUnhandledExceptionInspection */
+		$t_property = $t_object->getProperty( 'message' );
+		$t_property->setAccessible( true );
+		$t_property->setValue( $p_exception, '');
 	}
 
 	error_output( $p_exception );
@@ -715,10 +720,10 @@ function error_string( $p_error, ?array $p_params = null ) {
 		}
 	}
 
-	# Special handling for generic error type
-	# Append detailed error information if a parameter has been provided.
+	# Special handling for specific error types
 	switch( $p_error ) {
 		case ERROR_GENERIC:
+			# Append detailed error information if a parameter has been provided.
 			$t_error_message .= PHP_EOL . error_string( ERROR_GENERIC_DETAILS, $p_params );
 			break;
 		case ERROR_PLUGIN_RUNTIME:
@@ -736,7 +741,7 @@ function error_string( $p_error, ?array $p_params = null ) {
 	# Get number of placeholders in error message
 	$t_count = preg_match_all( '/%(?:\d+\$)?[bcdeEfFgGhHosuxX]/', $t_error_message );
 	if( $t_count > 0 ) {
-		# No arameters were provided, pop them off the global stack
+		# No parameters were provided, pop them off the global stack
 		if( $p_params === null ) {
 			global $g_error_parameters;
 			$p_params = array_slice( $g_error_parameters, 0, $t_count );
