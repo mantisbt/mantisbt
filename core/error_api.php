@@ -720,10 +720,10 @@ function error_string( $p_error, ?array $p_params = null ) {
 		}
 	}
 
-	# Special handling for generic error type
-	# Append detailed error information if a parameter has been provided.
+	# Special handling for specific error types
 	switch( $p_error ) {
 		case ERROR_GENERIC:
+			# Append detailed error information if a parameter has been provided.
 			$t_error_message .= PHP_EOL . error_string( ERROR_GENERIC_DETAILS, $p_params );
 			break;
 		case ERROR_PLUGIN_RUNTIME:
@@ -741,7 +741,7 @@ function error_string( $p_error, ?array $p_params = null ) {
 	# Get number of placeholders in error message
 	$t_count = preg_match_all( '/%(?:\d+\$)?[bcdeEfFgGhHosuxX]/', $t_error_message );
 	if( $t_count > 0 ) {
-		# No arameters were provided, pop them off the global stack
+		# No parameters were provided, pop them off the global stack
 		if( $p_params === null ) {
 			global $g_error_parameters;
 			$p_params = array_slice( $g_error_parameters, 0, $t_count );
