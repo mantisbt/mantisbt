@@ -244,13 +244,21 @@ abstract class MantisPlugin {
 	}
 
 	/**
-	  * Perform pre-installation operations
-	  *
-	  * This method is called before installing the given plugin.
-	  * It can be used to add pre-install checks on external requirements
-	  *
-	  * @return bool true if install can proceed
-	  */
+	 * Perform pre-installation operations
+	 *
+	 * This method is called before installing the given plugin.
+	 * It can be used to add pre-install checks on external requirements, e.g.
+	 * whether a PHP extension is installed.
+	 *
+	 * When the checks fail, meaning the plugin's installation must abort,
+	 * the plugin should either:
+	 * - Throw an ERROR_PLUGIN_INSTALL_FAILED exception directly, or
+	 * - Set the {@see $status_message} property with a relevant, localized
+	 *   error message and return `false`; {@see plugin_install()} will take
+	 *   care of throwing the exception.
+	 *
+	 * @return bool true if install can proceed
+	 */
 	public function install() {
 		return true;
 	}

@@ -767,7 +767,11 @@ function plugin_install( MantisPlugin $p_plugin ) {
 
 	if( !$p_plugin->install() ) {
 		plugin_pop_current();
-		return;
+		throw new ClientException(
+			"Plugin installation failed",
+			ERROR_PLUGIN_INSTALL_FAILED,
+			[ $p_plugin->status_message ]
+		);
 	}
 
 	db_param_push();
