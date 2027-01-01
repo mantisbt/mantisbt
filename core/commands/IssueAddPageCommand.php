@@ -26,7 +26,6 @@ require_api( 'event_api.php' );
 require_api( 'file_api.php' );
 require_api( 'helper_api.php' );
 require_api( 'prepare_api.php' );
-require_api( 'print_api.php' );
 require_api( 'profile_api.php' );
 require_api( 'project_api.php' );
 require_api( 'tag_api.php' );
@@ -325,7 +324,10 @@ class IssueAddPageCommand extends Command {
 		}
 
 		if( $p_show['status'] ) {
-			$t_configs['status'] = $this->get_status_list();
+			$t_configs['status'] = prepare_status_list(
+				$p_defaults['status'],
+				ON == $this->project_config_get( 'allow_reporter_close' ),
+				$this->project_id );
 		}
 
 		if( $p_show['attachments'] ) {
@@ -362,32 +364,6 @@ class IssueAddPageCommand extends Command {
 		}
 
 		return $t_profiles;
-	}
-
-	/**
-	 * Gets the statuses that the user can report the issue with.
-	 *
-	 * @return array The statuses, each with id, name and label.
-	 */
-	private function get_status_list(): array {
-		$t_status_string = $this->project_config_get( 'status_enum_string' );
-		$t_labels = get_status_option_list(
-			access_get_project_level( $this->project_id, $this->user_id ),
-			$this->project_config_get( 'bug_submit_status' ),
-			true,
-			ON == $this->project_config_get( 'allow_reporter_close' ),
-			$this->project_id );
-
-		$t_statuses = array();
-		foreach( $t_labels as $t_id => $t_label ) {
-			$t_statuses[] = array(
-				'id' => (int)$t_id,
-				'name' => MantisEnum::getLabel( $t_status_string, $t_id ),
-				'label' => $t_label,
-			);
-		}
-
-		return $t_statuses;
 	}
 
 	/**

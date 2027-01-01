@@ -1115,7 +1115,7 @@ function bug_view_relationship_view_box( $p_bug_id, $p_can_update ) {
 
 /**
  * Print Change Status to: button
- * This code is similar to print_status_option_list except
+ * This code is similar to prepare_status_list() except
  * there is no masking, except for the current state
  *
  * @param BugData $p_bug A valid bug object.
