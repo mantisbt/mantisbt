@@ -25,9 +25,12 @@
  * @uses access_api.php
  * @uses bug_api.php
  * @uses config_api.php
+ * @uses error_api.php
  * @uses gpc_api.php
  * @uses lang_api.php
  */
+
+use Mantis\Exceptions\ClientException;
 
 if( !defined( 'BUG_ACTIONGROUP_INC_ALLOW' ) ) {
 	return;
@@ -36,6 +39,7 @@ if( !defined( 'BUG_ACTIONGROUP_INC_ALLOW' ) ) {
 require_api( 'access_api.php' );
 require_api( 'bug_api.php' );
 require_api( 'config_api.php' );
+require_api( 'error_api.php' );
 require_api( 'gpc_api.php' );
 require_api( 'lang_api.php' );
 
@@ -91,11 +95,18 @@ function action_update_product_build_validate( $p_bug_id ) {
  * Executes the custom action on the specified bug id.
  *
  * @param integer $p_bug_id The bug id to execute the custom action on.
- * @return null Previous validation ensures that this function doesn't fail. Therefore we can always return null to indicate no errors occurred.
+ * @return string|null Failure reason or null on success.
  */
 function action_update_product_build_process( $p_bug_id ) {
-	$t_build = gpc_get_string( 'build' );
-
-	bug_set_field( $p_bug_id, 'build', $t_build );
+	try {
+		$t_command = new IssueUpdateCommand( [
+			'query' => [ 'issue_id' => $p_bug_id ],
+			'payload' => [ 'build' => gpc_get_string( 'build' ) ],
+			'options' => [ 'group_action' => true, 'mute' => true ],
+		] );
+		$t_command->execute();
+	} catch( ClientException $e ) {
+		return error_string( $e->getCode(), $e->getParams() );
+	}
 	return null;
 }

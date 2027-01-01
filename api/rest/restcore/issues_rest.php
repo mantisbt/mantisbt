@@ -435,22 +435,20 @@ function rest_issue_update( Request $p_request, Response $p_response, array $p_a
 		}
 	}
 
-	# Construct full issue from issue from db + patched info
 	$t_issue_patch = $p_request->getParsedBody();
-	if( !$t_issue_patch ) {
+	if( !is_array( $t_issue_patch ) || !$t_issue_patch ) {
 		return $p_response->withStatus( HTTP_STATUS_BAD_REQUEST, "Invalid request body or format");
 	}
-	if( isset( $t_issue_patch['id'] ) && $t_issue_patch['id'] != $t_issue_id ) {
-		return $p_response->withStatus( HTTP_STATUS_BAD_REQUEST, 'Issue id mismatch' );
-	}
 
-	$t_issue = (object)array_merge( $t_issue, $t_issue_patch );
-
-	# Trigger the issue update
-	$t_result = mc_issue_update( /* username */ '', /* password */ '', $t_issue_id, $t_issue );
-	ApiObjectFactory::throwIfFault( $t_result );
+	$t_command = new IssueUpdateCommand( [
+		'query' => [ 'issue_id' => $t_issue_id ],
+		'payload' => $t_issue_patch,
+		'options' => [ 'webservice' => 'rest' ],
+	] );
+	$t_command->execute();
 
 	$t_updated_issue = mc_issue_get( /* username */ '', /* password */ '', $t_issue_id );
+	ApiObjectFactory::throwIfFault( $t_updated_issue );
 	$t_result = array( 'issues' => array( $t_updated_issue ) );
 
 	return $p_response->withStatus( HTTP_STATUS_SUCCESS, "Issue with id $t_issue_id Updated" )

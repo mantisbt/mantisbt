@@ -26,11 +26,11 @@
  * @uses access_api.php
  * @uses authentication_api.php
  * @uses bug_api.php
- * @uses bugnote_api.php
- * @uses category_api.php
  * @uses config_api.php
  * @uses constant_inc.php
  * @uses custom_field_api.php
+ * @uses date_api.php
+ * @uses error_api.php
  * @uses event_api.php
  * @uses form_api.php
  * @uses gpc_api.php
@@ -40,7 +40,6 @@
  * @uses print_api.php
  * @uses string_api.php
  * @uses utility_api.php
- * @uses version_api.php
  *
  * Unhandled exceptions will be caught by the default error handler
  * @noinspection PhpUnhandledExceptionInspection
@@ -50,11 +49,11 @@ require_once( 'core.php' );
 require_api( 'access_api.php' );
 require_api( 'authentication_api.php' );
 require_api( 'bug_api.php' );
-require_api( 'bugnote_api.php' );
-require_api( 'category_api.php' );
 require_api( 'config_api.php' );
 require_api( 'constant_inc.php' );
 require_api( 'custom_field_api.php' );
+require_api( 'date_api.php' );
+require_api( 'error_api.php' );
 require_api( 'event_api.php' );
 require_api( 'form_api.php' );
 require_api( 'gpc_api.php' );
@@ -64,7 +63,6 @@ require_api( 'lang_api.php' );
 require_api( 'print_api.php' );
 require_api( 'string_api.php' );
 require_api( 'utility_api.php' );
-require_api( 'version_api.php' );
 
 use Mantis\Exceptions\ClientException;
 
@@ -106,24 +104,14 @@ foreach( $f_bug_arr as $t_bug_id ) {
 	# Make sure user has access to the bug
 	access_ensure_bug_level( config_get( 'view_bug_threshold' ), $t_bug_id );
 
-	$t_status = $t_bug->status;
+	$t_action_type = BUG_UPDATE_TYPE_NORMAL;
+	$t_payload = [];
+	$t_mute = false;
 
 	switch( $f_action ) {
 		case 'CLOSE':
-			$t_closed = config_get( 'bug_closed_status_threshold' );
-			if( access_can_close_bug( $t_bug ) ) {
-				if( ( $t_status < $t_closed ) &&
-					bug_check_workflow( $t_status, $t_closed ) ) {
-
-				# @todo we need to issue a helper_call_custom_function( 'issue_update_validate', array( $f_bug_id, $t_bug_data, $f_bugnote_text ) );
-				bug_close( $t_bug_id, $f_bug_notetext, $f_bug_noteprivate );
-				helper_call_custom_function( 'issue_update_notify', array( $t_bug_id ) );
-			} else {
-					$t_failed_ids[$t_bug_id] = lang_get( 'bug_actiongroup_status' );
-				}
-			} else {
-				$t_failed_ids[$t_bug_id] = lang_get( 'bug_actiongroup_access' );
-			}
+			$t_action_type = BUG_UPDATE_TYPE_CLOSE;
+			$t_payload['status'] = [ 'id' => config_get( 'bug_closed_status_threshold', null, NO_USER ) ];
 			break;
 		case 'DELETE':
 			if( access_has_bug_level( config_get( 'delete_bug_threshold' ), $t_bug_id ) ) {
@@ -163,194 +151,94 @@ foreach( $f_bug_arr as $t_bug_id ) {
 			}
 			break;
 		case 'ASSIGN':
-			$f_assign = gpc_get_int( 'assign' );
-			$t_assign_status = bug_get_status_for_assign( $t_bug->handler_id, $f_assign, $t_status );
-			# check that new handler has rights to handle the issue, and
-			#  that current user has rights to assign the issue
-			$t_threshold = access_get_status_threshold( $t_assign_status, $t_bug->project_id );
-			if( access_has_bug_level( config_get( 'update_bug_assign_threshold', config_get( 'update_bug_threshold' ) ), $t_bug_id ) ) {
-				# The new handler is checked at project level
-				if( access_has_project_level( config_get( 'handle_bug_threshold' ), $t_bug->project_id, $f_assign ) ) {
-					if( bug_check_workflow( $t_status, $t_assign_status ) ) {
-						# @todo we need to issue a helper_call_custom_function( 'issue_update_validate', array( $t_bug_id, $t_bug_data, $f_bugnote_text ) );
-						bug_assign( $t_bug_id, $f_assign, $f_bug_notetext, $f_bug_noteprivate );
-						helper_call_custom_function( 'issue_update_notify', array( $t_bug_id ) );
-					} else {
-						$t_failed_ids[$t_bug_id] = lang_get( 'bug_actiongroup_status' );
-					}
-				} else {
-					$t_failed_ids[$t_bug_id] = lang_get( 'bug_actiongroup_handler' );
-				}
-			} else {
-				$t_failed_ids[$t_bug_id] = lang_get( 'bug_actiongroup_access' );
-			}
+			$t_action_type = BUG_UPDATE_TYPE_ASSIGN;
+			$t_payload['handler'] = [ 'id' => gpc_get_int( 'assign' ) ];
 			break;
 		case 'RESOLVE':
-			$t_resolved_status = config_get( 'bug_resolved_status_threshold' );
-			if( access_has_bug_level( access_get_status_threshold( $t_resolved_status, $t_bug->project_id ), $t_bug_id ) ) {
-				if( ( $t_status < $t_resolved_status ) &&
-					bug_check_workflow( $t_status, $t_resolved_status )
-				) {
-					$f_resolution = gpc_get_int( 'resolution' );
-					$f_fixed_in_version = gpc_get_string( 'fixed_in_version', '' );
-					# @todo we need to issue a helper_call_custom_function( 'issue_update_validate', array( $t_bug_id, $t_bug_data, $f_bugnote_text ) );
-					bug_resolve( $t_bug_id, $f_resolution, $f_fixed_in_version, $f_bug_notetext, null, null, $f_bug_noteprivate );
-					helper_call_custom_function( 'issue_update_notify', array( $t_bug_id ) );
-				} else {
-					$t_failed_ids[$t_bug_id] = lang_get( 'bug_actiongroup_status' );
-				}
-			} else {
-				$t_failed_ids[$t_bug_id] = lang_get( 'bug_actiongroup_access' );
+			$t_resolved = config_get( 'bug_resolved_status_threshold', null, NO_USER );
+			if( $t_bug->status >= $t_resolved ) {
+				$t_failed_ids[$t_bug_id] = lang_get( 'bug_actiongroup_status' );
+				break;
+			}
+			$t_action_type = BUG_UPDATE_TYPE_CHANGE_STATUS;
+			$t_payload['status'] = [ 'id' => $t_resolved ];
+			$t_payload['resolution'] = [ 'id' => gpc_get_int( 'resolution' ) ];
+			$t_payload['fixed_in_version'] = gpc_get_string( 'fixed_in_version', '' );
+			if( $t_bug->handler_id == NO_USER ) {
+				$t_payload['handler'] = [ 'id' => auth_get_current_user_id() ];
 			}
 			break;
 		case 'UP_PRIOR':
-			if( access_has_bug_level( config_get( 'update_bug_threshold' ), $t_bug_id ) ) {
-				$f_priority = gpc_get_int( 'priority' );
-				# @todo we need to issue a helper_call_custom_function( 'issue_update_validate', array( $t_bug_id, $t_bug_data, $f_bugnote_text ) );
-				bug_set_field( $t_bug_id, 'priority', $f_priority );
-				email_bug_updated( $t_bug_id );
-				helper_call_custom_function( 'issue_update_notify', array( $t_bug_id ) );
-			} else {
-				$t_failed_ids[$t_bug_id] = lang_get( 'bug_actiongroup_access' );
-			}
+			$t_payload['priority'] = [ 'id' => gpc_get_int( 'priority' ) ];
 			break;
 		case 'UP_STATUS':
-			$f_status = gpc_get_int( 'status' );
-			if( access_has_bug_level( access_get_status_threshold( $f_status, $t_bug->project_id ), $t_bug_id ) ) {
-				if( true == bug_check_workflow( $t_status, $f_status ) ) {
-					# @todo we need to issue a helper_call_custom_function( 'issue_update_validate', array( $t_bug_id, $t_bug_data, $f_bugnote_text ) );
-					bug_set_field( $t_bug_id, 'status', $f_status );
-
-					# Add bugnote if supplied
-					if( !is_blank( $f_bug_notetext ) ) {
-						$t_bugnote_id = bugnote_add( $t_bug_id, $f_bug_notetext, null, $f_bug_noteprivate );
-						bugnote_process_mentions( $t_bug_id, $t_bugnote_id, $f_bug_notetext );
-						# No need to call email_generic(), bugnote_add() does it
-					} else {
-						email_bug_updated( $t_bug_id );
-					}
-
-					helper_call_custom_function( 'issue_update_notify', array( $t_bug_id ) );
-				} else {
-					$t_failed_ids[$t_bug_id] = lang_get( 'bug_actiongroup_status' );
-				}
-			} else {
-				$t_failed_ids[$t_bug_id] = lang_get( 'bug_actiongroup_access' );
-			}
+			$t_action_type = BUG_UPDATE_TYPE_CHANGE_STATUS;
+			$t_payload['status'] = [ 'id' => gpc_get_int( 'status' ) ];
 			break;
 		case 'UP_CATEGORY':
-			$f_category_id = gpc_get_int( 'category' );
-			if( access_has_bug_level( config_get( 'update_bug_threshold' ), $t_bug_id ) ) {
-				if( category_exists( $f_category_id )
-					|| $f_category_id == 0 && config_get( 'allow_no_category' )
-				) {
-					# @todo we need to issue a helper_call_custom_function( 'issue_update_validate', array( $t_bug_id, $t_bug_data, $f_bugnote_text ) );
-					bug_set_field( $t_bug_id, 'category_id', $f_category_id );
-					email_bug_updated( $t_bug_id );
-					helper_call_custom_function( 'issue_update_notify', array( $t_bug_id ) );
-				} else {
-					$t_failed_ids[$t_bug_id] = lang_get( 'bug_actiongroup_category' );
-				}
-			} else {
-				$t_failed_ids[$t_bug_id] = lang_get( 'bug_actiongroup_access' );
-			}
+			$t_payload['category'] = [ 'id' => gpc_get_int( 'category' ) ];
 			break;
 		case 'UP_PRODUCT_VERSION':
-			$f_product_version = gpc_get_string( 'product_version' );
-			if( access_has_bug_level( config_get( 'update_bug_threshold' ), $t_bug_id ) ) {
-				if( $f_product_version === '' || version_get_id( $f_product_version, $t_bug->project_id ) !== false ) {
-					/** @todo we need to issue a helper_call_custom_function( 'issue_update_validate', array( $t_bug_id, $t_bug_data, $f_bugnote_text ) ); */
-					bug_set_field( $t_bug_id, 'version', $f_product_version );
-					email_bug_updated( $t_bug_id );
-					helper_call_custom_function( 'issue_update_notify', array( $t_bug_id ) );
-				} else {
-					$t_failed_ids[$t_bug_id] = lang_get( 'bug_actiongroup_version' );
-				}
-			} else {
-				$t_failed_ids[$t_bug_id] = lang_get( 'bug_actiongroup_access' );
-			}
+			$t_payload['version'] = gpc_get_string( 'product_version' );
 			break;
 		case 'UP_FIXED_IN_VERSION':
-			$f_fixed_in_version = gpc_get_string( 'fixed_in_version' );
-			if( access_has_bug_level( config_get( 'update_bug_threshold' ), $t_bug_id ) ) {
-				if( $f_fixed_in_version === '' || version_get_id( $f_fixed_in_version, $t_bug->project_id ) !== false ) {
-					# @todo we need to issue a helper_call_custom_function( 'issue_update_validate', array( $t_bug_id, $t_bug_data, $f_bugnote_text ) );
-					bug_set_field( $t_bug_id, 'fixed_in_version', $f_fixed_in_version );
-					email_bug_updated( $t_bug_id );
-					helper_call_custom_function( 'issue_update_notify', array( $t_bug_id ) );
-					} else {
-						$t_failed_ids[$t_bug_id] = lang_get( 'bug_actiongroup_version' );
-				}
-				} else {
-				$t_failed_ids[$t_bug_id] = lang_get( 'bug_actiongroup_access' );
-			}
+			$t_payload['fixed_in_version'] = gpc_get_string( 'fixed_in_version' );
 			break;
 		case 'UP_TARGET_VERSION':
-			$f_target_version = gpc_get_string( 'target_version' );
-			if( access_has_bug_level( config_get( 'roadmap_update_threshold' ), $t_bug_id ) ) {
-				if( $f_target_version === '' || version_get_id( $f_target_version, $t_bug->project_id ) !== false ) {
-					# @todo we need to issue a helper_call_custom_function( 'issue_update_validate', array( $t_bug_id, $t_bug_data, $f_bugnote_text ) );
-					bug_set_field( $t_bug_id, 'target_version', $f_target_version );
-					email_bug_updated( $t_bug_id );
-					helper_call_custom_function( 'issue_update_notify', array( $t_bug_id ) );
-				} else {
-					$t_failed_ids[$t_bug_id] = lang_get( 'bug_actiongroup_version' );
-				}
-			} else {
-				$t_failed_ids[$t_bug_id] = lang_get( 'bug_actiongroup_access' );
-			}
+			$t_payload['target_version'] = gpc_get_string( 'target_version' );
 			break;
 		case 'UP_DUE_DATE':
-			$t_due_date = gpc_get_string( 'due_date', null );
-			if( $t_due_date !== null ) {
-				$t_due_date = date_strtotime( $t_due_date );
-
-				if( access_has_bug_level( config_get( 'due_date_update_threshold' ), $t_bug_id ) ) {
-					bug_set_field( $t_bug_id, 'due_date', $t_due_date );
-				} else {
-					$t_failed_ids[$t_bug_id] = lang_get( 'bug_actiongroup_access' );
-				}
+			$f_due_date = gpc_get_string( 'due_date', null );
+			if( $f_due_date !== null ) {
+				$t_payload['due_date'] = $f_due_date;
+				$t_mute = true;
 			}
 			break;
 		case 'VIEW_STATUS':
-			if( access_has_bug_level( config_get( 'change_view_status_threshold' ), $t_bug_id ) ) {
-				$f_view_status = gpc_get_int( 'view_status' );
-				# @todo we need to issue a helper_call_custom_function( 'issue_update_validate', array( $t_bug_id, $t_bug_data, $f_bugnote_text ) );
-				bug_set_field( $t_bug_id, 'view_state', $f_view_status );
-				email_bug_updated( $t_bug_id );
-				helper_call_custom_function( 'issue_update_notify', array( $t_bug_id ) );
-			} else {
-				$t_failed_ids[$t_bug_id] = lang_get( 'bug_actiongroup_access' );
-			}
+			$t_payload['view_state'] = [ 'id' => gpc_get_int( 'view_status' ) ];
 			break;
 		case 'SET_STICKY':
-			if( access_has_bug_level( config_get( 'set_bug_sticky_threshold' ), $t_bug_id ) ) {
-				$f_sticky = bug_get_field( $t_bug_id, 'sticky' );
-				# The new value is the inverted old value
-				# @todo we need to issue a helper_call_custom_function( 'issue_update_validate', array( $t_bug_id, $t_bug_data, $f_bugnote_text ) );
-				bug_set_field( $t_bug_id, 'sticky', intval( !$f_sticky ) );
-				helper_call_custom_function( 'issue_update_notify', array( $t_bug_id ) );
-			} else {
-				$t_failed_ids[$t_bug_id] = lang_get( 'bug_actiongroup_access' );
-			}
+			$t_payload['sticky'] = !$t_bug->sticky;
+			$t_mute = true;
 			break;
 		case 'CUSTOM':
 			if( 0 === $f_custom_field_id ) {
 				throw new ClientException( "Invalid custom field Id", ERROR_CUSTOM_FIELD_NOT_FOUND );
 			}
-			if( !custom_field_has_write_access_to_project( $f_custom_field_id, $t_bug->project_id ) ) {
-				throw new ClientException( "Access denied", ERROR_ACCESS_DENIED );
-			}
-			# @todo we need to issue a helper_call_custom_function( 'issue_update_validate', array( $t_bug_id, $t_bug_data, $f_bugnote_text ) );
 			$t_form_var = 'custom_field_' . $f_custom_field_id;
-			$t_custom_field_value = gpc_get_custom_field( $t_form_var, $t_custom_field_def['type'], null );
-			custom_field_set_value( $f_custom_field_id, $t_bug_id, $t_custom_field_value );
-			bug_update_date( $t_bug_id );
-			email_bug_updated( $t_bug_id );
-			helper_call_custom_function( 'issue_update_notify', array( $t_bug_id ) );
+			$t_payload['custom_fields'][] = [
+				'field' => [ 'id' => $f_custom_field_id ],
+				'value' => gpc_get_custom_field( $t_form_var, $t_custom_field_def['type'], null ),
+			];
 			break;
 		default:
 			throw new ClientException( "Unknown Group action", ERROR_GENERIC );
+	}
+
+	if( $t_payload ) {
+		if( $t_action_type != BUG_UPDATE_TYPE_NORMAL && !is_blank( $f_bug_notetext ) ) {
+			$t_payload['note'] = [
+				'text' => $f_bug_notetext,
+				'view_state' => [ 'id' => $f_bug_noteprivate ? VS_PRIVATE : VS_PUBLIC ],
+			];
+		}
+		try {
+			$t_command = new IssueUpdateCommand( [
+				'query' => [ 'issue_id' => $t_bug_id ],
+				'payload' => $t_payload,
+				'options' => [ 'group_action' => true, 'action_type' => $t_action_type, 'mute' => $t_mute ],
+			] );
+			$t_command->execute();
+		} catch( ClientException $e ) {
+			$t_failed_ids[$t_bug_id] = match( $e->getCode() ) {
+				ERROR_ACCESS_DENIED, ERROR_USER_DOES_NOT_HAVE_REQ_ACCESS => lang_get( 'bug_actiongroup_access' ),
+				ERROR_BUG_READ_ONLY_ACTION_DENIED => lang_get( 'actiongroup_error_issue_is_readonly' ),
+				ERROR_HANDLER_ACCESS_TOO_LOW => lang_get( 'bug_actiongroup_handler' ),
+				ERROR_CATEGORY_NOT_FOUND, ERROR_CATEGORY_NOT_FOUND_FOR_PROJECT => lang_get( 'bug_actiongroup_category' ),
+				ERROR_VERSION_NOT_FOUND => lang_get( 'bug_actiongroup_version' ),
+				default => error_string( $e->getCode(), $e->getParams() ),
+			};
+		}
 	}
 
 	# Bug Action Event

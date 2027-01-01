@@ -27,7 +27,7 @@ namespace Mantis\tests\rest;
 
 use Psr\Http\Message\ResponseInterface;
 
-class RestIssueUpdateCategory extends RestBase
+class RestIssueUpdateCategoryTest extends RestBase
 {
 	const CFG_ALLOW_NO_CAT = 'allow_no_category';
 
@@ -95,7 +95,7 @@ class RestIssueUpdateCategory extends RestBase
 	 * @param int      $p_status_code Expected status code.
 	 * @param int|null $p_expected_id Expected category id after update (null == unchanged).
 	 */
-	public function testUpdateIssueCategory1( $p_category, int $p_status_code, int $p_expected_id = null) {
+	public function testUpdateIssueCategory1( $p_category, int $p_status_code, ?int $p_expected_id = null ) {
 		$t_response = $this->updateCategory( $this->issue_id, $p_category );
 		$t_json = $this->getJson( $t_response, $p_status_code );
 		if( $t_response->getStatusCode() == HTTP_STATUS_SUCCESS ) {
@@ -108,7 +108,7 @@ class RestIssueUpdateCategory extends RestBase
 	 *
 	 * @return array[] <Payload, status code, category id>
 	 */
-	public function providerSetCategory() {
+	public static function providerSetCategory() {
 		return [
 			# Scalar - API expects a category name (string)
 			[0, HTTP_STATUS_NOT_FOUND],
@@ -204,7 +204,7 @@ class RestIssueUpdateCategory extends RestBase
 	 *
 	 * @return array[] <Payload>
 	 */
-	public function providerClearCategory() {
+	public static function providerClearCategory() {
 		return [
 			[null],
 			[['id' => null]],
