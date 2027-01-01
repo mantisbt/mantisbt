@@ -30,7 +30,7 @@ function rest_get_json_payload( Request $p_request, $p_allow_empty = false ) {
 	$t_body = (string)$p_request->getBody();
 	$t_media_type = strtolower( (string)$p_request->getMediaType() );
 	$t_is_json_media_type = 'application/json' == $t_media_type ||
-		( strpos( $t_media_type, '/' ) !== false && substr( $t_media_type, -5 ) == '+json' );
+		( str_contains( $t_media_type, '/' ) && str_ends_with( $t_media_type, '+json' ) );
 	$t_body_is_empty = '' == trim( $t_body );
 
 	if( $p_allow_empty && $t_body_is_empty ) {
@@ -45,8 +45,9 @@ function rest_get_json_payload( Request $p_request, $p_allow_empty = false ) {
 		);
 	}
 
-	$t_decoded_body = json_decode( $t_body );
-	if( JSON_ERROR_NONE != json_last_error() || !is_object( $t_decoded_body ) ) {
+	$t_payload = json_decode( $t_body, true );
+	$t_is_json_object = str_starts_with( ltrim( $t_body ), '{' );
+	if( JSON_ERROR_NONE != json_last_error() || !$t_is_json_object ) {
 		throw new ClientException(
 			'Invalid or missing JSON request body',
 			ERROR_INVALID_FIELD_VALUE,
@@ -54,7 +55,6 @@ function rest_get_json_payload( Request $p_request, $p_allow_empty = false ) {
 		);
 	}
 
-	$t_payload = json_decode( $t_body, true );
 	if( !$p_allow_empty && empty( $t_payload ) ) {
 		throw new ClientException(
 			'Invalid or missing JSON request body',

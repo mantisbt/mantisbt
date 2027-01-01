@@ -76,6 +76,7 @@ class RestInvalidJsonBodyTest extends RestBase {
 			array( 'body' => '[]', 'content_type' => 'application/json' ),
 			array( 'body' => '{"summary":"missing content type"}', 'content_type' => null ),
 			array( 'body' => '{"summary":"not JSON media type"}', 'content_type' => 'text/plain' ),
+			array( 'body' => '{"summary":"invalid media type"}', 'content_type' => 'application+json' ),
 		);
 
 		foreach( $t_routes as $t_route ) {
@@ -104,6 +105,7 @@ class RestInvalidJsonBodyTest extends RestBase {
 		$t_invalid_optional_bodies = array(
 			array( 'body' => '{invalid', 'content_type' => 'application/json' ),
 			array( 'body' => '{"users":[]}', 'content_type' => 'text/plain' ),
+			array( 'body' => '{"users":[]}', 'content_type' => 'application+json' ),
 		);
 		foreach( $t_optional_body_routes as $t_path ) {
 			foreach( $t_invalid_optional_bodies as $t_invalid_body ) {
