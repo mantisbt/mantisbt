@@ -173,10 +173,7 @@ function rest_issue_get( Request $p_request, Response $p_response, array $p_args
  * @noinspection PhpUnusedParameterInspection
  */
 function rest_issue_add( Request $p_request, Response $p_response, array $p_args ) {
-	$t_issue = $p_request->getParsedBody();
-	if( !$t_issue ) {
-		return $p_response->withStatus( HTTP_STATUS_BAD_REQUEST, "Invalid request body or format");
-	}
+	$t_issue = rest_get_json_payload( $p_request );
 
 	if( isset( $t_issue['files'] ) ) {
 		$t_issue['files'] = files_base64_to_temp( $t_issue['files'] );
@@ -248,10 +245,11 @@ function rest_issue_delete( Request $p_request, Response $p_response, array $p_a
  */
 function rest_issue_file_add( Request $p_request, Response $p_response, array $p_args ) {
 	$t_issue_id = $p_args['id'] ?? $p_request->getParam( 'id' );
+	$t_payload = rest_get_json_payload( $p_request );
 
 	$t_data = array(
 		'query' => array( 'issue_id' => $t_issue_id ),
-		'payload' => $p_request->getParsedBody(),
+		'payload' => $t_payload,
 	);
 
 	if( isset( $t_data['payload']['files'] ) ) {
@@ -277,10 +275,11 @@ function rest_issue_file_add( Request $p_request, Response $p_response, array $p
  */
 function rest_issue_note_add( Request $p_request, Response $p_response, array $p_args ) {
 	$t_issue_id = $p_args['id'] ?? $p_request->getParam( 'id' );
+	$t_payload = rest_get_json_payload( $p_request );
 
 	$t_data = array(
 		'query' => array( 'issue_id' => $t_issue_id ),
-		'payload' => $p_request->getParsedBody(),
+		'payload' => $t_payload,
 	);
 
 	if( isset( $t_data['payload']['files'] ) ) {
@@ -354,10 +353,11 @@ function rest_issue_note_delete( Request $p_request, Response $p_response, array
  */
 function rest_issue_relationship_add( Request $p_request, Response $p_response, array $p_args ) {
 	$t_issue_id = $p_args['id'];
+	$t_payload = rest_get_json_payload( $p_request );
 
 	$t_data = array(
 		'query' => array( 'issue_id' => $t_issue_id ),
-		'payload' => $p_request->getParsedBody(),
+		'payload' => $t_payload,
 	);
 
 	$t_command = new IssueRelationshipAddCommand( $t_data );
@@ -421,6 +421,7 @@ function rest_issue_update( Request $p_request, Response $p_response, array $p_a
 		$t_message = "Mandatory field 'id' is missing.";
 		return $p_response->withStatus( HTTP_STATUS_BAD_REQUEST, $t_message );
 	}
+	$t_issue_patch = rest_get_json_payload( $p_request );
 
 	$t_issue = mc_issue_get( /* username */ '', /* password */ '', $t_issue_id );
 	ApiObjectFactory::throwIfFault( $t_issue );
@@ -436,10 +437,6 @@ function rest_issue_update( Request $p_request, Response $p_response, array $p_a
 	}
 
 	# Construct full issue from issue from db + patched info
-	$t_issue_patch = $p_request->getParsedBody();
-	if( !$t_issue_patch ) {
-		return $p_response->withStatus( HTTP_STATUS_BAD_REQUEST, "Invalid request body or format");
-	}
 	if( isset( $t_issue_patch['id'] ) && $t_issue_patch['id'] != $t_issue_id ) {
 		return $p_response->withStatus( HTTP_STATUS_BAD_REQUEST, 'Issue id mismatch' );
 	}
@@ -469,10 +466,7 @@ function rest_issue_update( Request $p_request, Response $p_response, array $p_a
  * @throws ClientException
  */
 function rest_issue_move( Request $p_request, Response $p_response, array $p_args ) {
-	$t_payload = $p_request->getParsedBody();
-	if( !is_array( $t_payload ) ) {
-		return $p_response->withStatus( HTTP_STATUS_BAD_REQUEST, 'Invalid request body or format' );
-	}
+	$t_payload = rest_get_json_payload( $p_request );
 	if( isset( $t_payload['note']['files'] ) ) {
 		$t_payload['note']['files'] = files_base64_to_temp( $t_payload['note']['files'] );
 	}
@@ -500,9 +494,10 @@ function rest_issue_move( Request $p_request, Response $p_response, array $p_arg
  */
 function rest_issue_monitor_add( Request $p_request, Response $p_response, array $p_args ) {
 	$t_issue_id = $p_args['id'] ?? $p_request->getParam( 'id' );
+	$t_payload = rest_get_json_payload( $p_request, true );
 	$t_data = array(
 		'query' => array( 'issue_id' => $t_issue_id ),
-		'payload' => $p_request->getParsedBody(),
+		'payload' => $t_payload,
 	);
 
 	$t_command = new MonitorAddCommand( $t_data );
@@ -526,9 +521,10 @@ function rest_issue_monitor_add( Request $p_request, Response $p_response, array
  */
 function rest_issue_tag_attach( Request $p_request, Response $p_response, array $p_args ) {
 	$t_issue_id = $p_args['id'];
+	$t_payload = rest_get_json_payload( $p_request );
 	$t_data = array(
 		'query' => array( 'issue_id' => $t_issue_id ),
-		'payload' => $p_request->getParsedBody(),
+		'payload' => $t_payload,
 	);
 
 	$t_command = new TagAttachCommand( $t_data );

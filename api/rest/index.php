@@ -34,6 +34,7 @@ $g_bypass_error_handler = true;
 require_once( __DIR__ . '/../../vendor/autoload.php' );
 require_once( __DIR__ . '/../../core.php' );
 require_once( __DIR__ . '/../soap/mc_core.php' );
+require_api( 'rest_api.php' );
 
 $t_restcore_dir = __DIR__ . '/restcore/';
 

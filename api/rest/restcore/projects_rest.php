@@ -167,10 +167,7 @@ function rest_project_handlers(\Slim\Http\Request $p_request, \Slim\Http\Respons
 function rest_project_user_add( \Slim\Http\Request $p_request, \Slim\Http\Response $p_response, array $p_args ) {
 	$t_project_id = (int)$p_args['id'];
 
-	$t_payload = $p_request->getParsedBody();
-	if( !$t_payload ) {
-		return $p_response->withStatus( HTTP_STATUS_BAD_REQUEST, "Invalid request body or format");
-	}
+	$t_payload = rest_get_json_payload( $p_request );
 
 	$t_payload['project'] = array( 'id' => $t_project_id );
 
@@ -345,7 +342,7 @@ function rest_project_version_add( \Slim\Http\Request $p_request, \Slim\Http\Res
 		return $p_response->withStatus( HTTP_STATUS_BAD_REQUEST, $t_message );
 	}
 
-	$t_version_to_add = $p_request->getParsedBody();
+	$t_version_to_add = rest_get_json_payload( $p_request );
 
 	$t_data = array(
 		'query' => array(
@@ -379,7 +376,7 @@ function rest_project_version_update( \Slim\Http\Request $p_request, \Slim\Http\
 	}
 
 	$t_version_id = $p_args['version_id'] ?? $p_request->getParam( 'version_id' );
-	$t_version_to_update = $p_request->getParsedBody();
+	$t_version_to_update = rest_get_json_payload( $p_request );
 
 	$t_data = array(
 		'query' => array(
@@ -458,7 +455,7 @@ function rest_project_category_get( \Slim\Http\Request $p_request, \Slim\Http\Re
 function rest_project_category_add( \Slim\Http\Request $p_request, \Slim\Http\Response $p_response, array $p_args ) {
 	$t_data = [
 		'query' => [ 'project_id' => $p_args['id'] ?? $p_request->getParam( 'id' ) ],
-		'payload' => $p_request->getParsedBody(),
+		'payload' => rest_get_json_payload( $p_request ),
 	];
 
 	$t_command = new CategoryAddCommand( $t_data );
@@ -481,7 +478,7 @@ function rest_project_category_update( \Slim\Http\Request $p_request, \Slim\Http
 			'project_id' => $p_args['id'] ?? $p_request->getParam( 'id' ),
 			'category_id' => $p_args['category_id'] ?? $p_request->getParam( 'category_id' ),
 		],
-		'payload' => $p_request->getParsedBody(),
+		'payload' => rest_get_json_payload( $p_request ),
 	];
 
 	$t_command = new CategoryUpdateCommand( $t_data );
@@ -524,12 +521,13 @@ function rest_project_hierarchy_add( \Slim\Http\Request $p_request, \Slim\Http\R
 		$t_message = "Project id is missing.";
 		return $p_response->withStatus( HTTP_STATUS_BAD_REQUEST, $t_message );
 	}
+	$t_payload = rest_get_json_payload( $p_request );
 
 	$t_data = array(
 		'query' => array(
 			'project_id' => $t_project_id
 		),
-		'payload' => $p_request->getParsedBody()
+		'payload' => $t_payload
 	);
 
 	$t_command = new ProjectHierarchyAddCommand( $t_data );
@@ -561,7 +559,7 @@ function rest_project_hierarchy_update( \Slim\Http\Request $p_request, \Slim\Htt
 		return $p_response->withStatus( HTTP_STATUS_BAD_REQUEST, $t_message );
 	}
 
-	$t_subproject_update = $p_request->getParsedBody();	
+	$t_subproject_update = rest_get_json_payload( $p_request );
 
 	$t_data = array(
 		'query' => array(
@@ -625,10 +623,7 @@ function rest_project_hierarchy_delete( \Slim\Http\Request $p_request, \Slim\Htt
  * @noinspection PhpUnusedParameterInspection
  */
 function rest_project_add( \Slim\Http\Request $p_request, \Slim\Http\Response $p_response, array $p_args ) {
-	$t_payload = $p_request->getParsedBody();
-	if( !$t_payload ) {
-		return $p_response->withStatus( HTTP_STATUS_BAD_REQUEST, "Invalid request body or format");
-	}
+	$t_payload = rest_get_json_payload( $p_request );
 
 	$t_data = array(
 		'payload' => $t_payload,
@@ -662,10 +657,7 @@ function rest_project_update( \Slim\Http\Request $p_request, \Slim\Http\Response
 
 	$t_project_id = (int)$t_project_id;
 
-	$t_payload = $p_request->getParsedBody();
-	if( !$t_payload ) {
-		return $p_response->withStatus( HTTP_STATUS_BAD_REQUEST, "Invalid request body or format");
-	}
+	$t_payload = rest_get_json_payload( $p_request );
 
 	$t_data = array(
 		'query' => array(
@@ -713,12 +705,13 @@ function rest_project_delete( \Slim\Http\Request $p_request, \Slim\Http\Response
  * @return \Slim\Http\Response The augmented response.
  */
 function rest_project_field_link( \Slim\Http\Request $p_request, \Slim\Http\Response $p_response, array $p_args ) {
+	$t_payload = rest_get_json_payload( $p_request, true );
 	$t_data = array(
 		'query' => array(
 			'project_id' => $p_args['id'],
 			'field_id' => $p_args['field_id'],
 		),
-		'payload' => $p_request->getParsedBody(),
+		'payload' => $t_payload,
 	);
 
 	$t_command = new ProjectFieldLinkCommand( $t_data );
